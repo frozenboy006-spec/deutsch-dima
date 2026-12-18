@@ -75,7 +75,7 @@ function results(){
 function dictionary(){return head('Словарь',wc(allWords().length)+' и выражений в базе',btn('newword',icon('plus',18)+'Добавить слово','btn primary'))+tabs([['all','Все'],['learn','Изучаю'],['star','Избранное'],['mine','Мои слова']],'filter',filter)+'<div class="row search"><input aria-label="Поиск" id="search" value="'+esc(query)+'" placeholder="Поиск по слову или переводу"><select aria-label="Неделя" id="weekselect"><option value="">Все недели</option>'+weeks.map((w,i)=>'<option value="'+i+'" '+(weekFilter===String(i)?'selected':'')+'>Неделя '+(i+1)+'</option>').join('')+'</select></div><div id="results">'+results()+'</div>'}
 function review(){
  let ids=due(),later=Object.keys(state.srs).filter(id=>word(id)&&!ids.includes(id)).sort((a,b)=>state.srs[a].due.localeCompare(state.srs[b].due))
- return head('Повторение','Интервалы растут после каждого успешного ответа.')+'<section class="panel"><h3>'+ (ids.length?'Сегодня на повторение — '+wc(ids.length):'Все повторения на сегодня выполнены')+'</h3><p>«Помню» отложит карточку на 1, 3, 7, 14, 30, 60 или 120 дней. «Ещё раз» оставит её на сегодня.</p><div class="row wrap">'+(ids.length||state.runs.review?btn('review',state.runs.review?'Продолжить повторение':'Повторить сейчас','btn primary'):'')+btn('page:dict','Выбрать слова')+'</div></section><section class="panel spacer"><h3>Расписание</h3>'+([...ids,...later].map(id=>'<div class="line between"><strong>'+esc(word(id).de)+'</strong><span>'+(ids.includes(id)?'Сегодня':dateLabel(state.srs[id].due))+'</span></div>').join('')||'<p>Начни урок или открой карточки в словаре, чтобы составить расписание.</p>')+'</section>'
+ return head('Повторение','Интервалы растут после каждого успешного ответа.')+'<section class="panel"><h3>'+ (ids.length?'Сегодня на повторение — '+wc(ids.length):'Все повторения на сегодня выполнены')+'</h3><p>После «Помню» интервалы составят 1, 2, 4, 7, 14, 30 и 60 дней. После ошибки или «Ещё раз» слово вернётся завтра. До пяти слов автоматически попадают в начало обычного урока.</p><div class="row wrap">'+(ids.length||state.runs.review?btn('review',state.runs.review?'Продолжить повторение':'Повторить сейчас','btn primary'):'')+btn('page:dict','Выбрать слова')+'</div></section><section class="panel spacer"><h3>Расписание</h3>'+([...ids,...later].map(id=>'<div class="line between"><strong>'+esc(word(id).de)+'</strong><span>'+(ids.includes(id)?'Сегодня':dateLabel(state.srs[id].due))+'</span></div>').join('')||'<p>Начни урок или открой карточки в словаре, чтобы составить расписание.</p>')+'</section>'
 }
 const grammarError=e=>!['Лексика','Чтение','Перевод','Словосочетания'].includes(e.task.group)
 function filteredErrors(){return Object.values(state.errors).sort((a,b)=>b.time-a.time).filter(e=>errFilter==='fixed'?e.fixed:!e.fixed&&(errFilter!=='gram'||grammarError(e)))}
@@ -88,7 +88,7 @@ function stats(){
  let ds=Object.values(state.days),sum=k=>ds.reduce((a,d)=>a+d[k],0),n=lessons.filter(l=>state.done[l.id]).length
  return head('Статистика','Результаты за всё время')+'<div class="statgrid">'+[[n+' / 84','Уроки курса'],[Object.keys(state.srs).length,'Слов в работе'],[sum('total')?pct(sum('correct'),sum('total'))+'%':'—','Точность'],[Math.floor(sum('seconds')/60)+' мин','Время занятий']].map(([v,t])=>'<section class="panel"><h2>'+v+'</h2><small>'+t+'</small></section>').join('')+'</div><section class="panel spacer"><h3>Последние 7 дней</h3>'+Array.from({length:7},(_,i)=>{let d=day(i-6),m=Math.floor((state.days[d]?.seconds||0)/60);return '<div class="row line"><span>'+dateLabel(d,{day:'numeric',month:'short'})+'</span>'+bar(Math.min(100,pct(m,state.goal)))+'<b>'+m+' мин</b></div>'}).join('')+'<small>Цель — '+state.goal+' минут в день. Время считается во время работы над заданиями.</small></section><section class="panel spacer"><h3>История занятий</h3><p>Точность учитывает автоматически проверенные задания. Карточки и самопроверка в неё не входят.</p>'+state.history.map(h=>'<div class="line between"><div>'+esc(h.title)+'<small>'+dateLabel(h.date)+'</small></div><b>'+(h.n?h.correct+' / '+h.n:qc(h.count))+'</b></div>').join('')+'</section><section class="panel spacer"><h3>Мои тексты</h3>'+ (state.texts.map(t=>'<details><summary>'+esc(t.title)+' · '+dateLabel(t.date)+'</summary><p>'+esc(t.q)+'</p><div class="pre">'+esc(t.raw)+'</div></details>').join('')||'<p>Здесь сохраняются письменные работы.</p>')+'</section>'
 }
-function settings(){return head('Личный кабинет','Технический немецкий')+'<section class="panel"><h3>Индивидуальный план</h3><p>12 недель практики для работы и жизни в Германии. Уделяем внимание управлению, порядку слов, пассиву, прошедшему времени, окончаниям, орфографии и устойчивым сочетаниям.</p><label>Дневная цель в минутах<select id="goal">'+[30,35,40,45,50,55,60].map(g=>'<option '+(g===state.goal?'selected':'')+'>'+g+'</option>').join('')+'</select></label></section><section class="panel spacer"><h3>Прогресс и резервные копии</h3><p>Прогресс сохраняется только в этом браузере. Чтобы продолжить на другом устройстве, сохрани копию и перенеси файл туда. Затем выбери «Восстановить из файла». Копия заменит местные результаты. В ней есть твои тексты и ответы, поэтому храни её у себя.</p><div class="row wrap">'+btn('export','Сохранить копию','btn primary')+btn('import','Восстановить из файла')+(canSend()?btn('sendcopy','Поделиться копией…'):'')+'</div></section><section class="panel spacer"><h3>Занятия без интернета</h3><p id="offline">'+offlineLabel+'</p><p>Чтобы открывать курс с главного экрана, добавь сайт на него через меню браузера. Первый раз запусти приложение с интернетом.</p></section><section class="panel spacer"><h3>Клавиатура</h3><p>Tab — переход по элементам, Enter — проверка и продолжение, цифры — выбор ответа, пробел — переворот карточки, Ctrl + Enter — проверка текста. Для ввода ä, ö, ü, ß есть отдельные кнопки.</p></section>'}
+function settings(){return head('Личный кабинет','Технический немецкий')+syncPanel()+'<section class="panel"><h3>Индивидуальный план</h3><p>12 недель практики для работы и жизни в Германии. Уделяем внимание управлению, порядку слов, пассиву, прошедшему времени, окончаниям, орфографии и устойчивым сочетаниям.</p><label>Дневная цель в минутах<select id="goal">'+[30,35,40,45,50,55,60].map(g=>'<option '+(g===state.goal?'selected':'')+'>'+g+'</option>').join('')+'</select></label></section><section class="panel spacer"><h3>Прогресс и резервные копии</h3><p>Копия содержит ответы, словарь и тексты. Ключ синхронизации в неё не входит. Восстановление заменит текущие результаты, в том числе в подключённом облаке.</p><div class="row wrap">'+btn('export','Сохранить копию','btn primary')+btn('import','Восстановить из файла')+(canSend()?btn('sendcopy','Поделиться копией…'):'')+'</div></section><section class="panel spacer"><h3>Занятия без интернета</h3><p id="offline">'+offlineLabel+'</p><p>Чтобы открывать курс с главного экрана, добавь сайт на него через меню браузера. Первый раз запусти приложение с интернетом.</p></section><section class="panel spacer"><h3>Клавиатура</h3><p>Tab — переход по элементам, Enter — проверка и продолжение, цифры — выбор ответа, пробел — переворот карточки, Ctrl + Enter — проверка текста. Для ввода ä, ö, ü, ß есть отдельные кнопки.</p></section>'}
 
 const chars=()=>'<div class="row wrap chars">'+[...'äöüßÄÖÜ'].map(c=>btn('char:'+c,c,'btn')).join('')+'</div>'
 function practice(){
@@ -101,8 +101,9 @@ function practice(){
   footer=showCard?btn('card:0','Ещё раз')+btn('card:1','Помню','btn primary'):btn('flip','Перевернуть','btn primary')
  }else{
   body=(q.repeat?'<b class="tag">Из прошлых ошибок</b>':'')+'<p>'+esc(q.prompt||'Письменное задание')+'</p>'+(q.passage?'<div class="passage" lang="de">'+esc(q.passage)+'</div>':'')+'<h2>'+esc(q.q||'')+'</h2>'+(q.hint?'<p>'+esc(q.hint)+'</p>':'')
+  if(!ans&&q.ref&&q.type==='type'){const w=word(q.ref);body+='<details class="wordHint"><summary>Подсказка</summary><p>'+esc(w.de.slice(0,noun(w)?5:1))+'…</p></details>'}
   if(q.type==='choose'){body+='<div class="options">'+q.opts.map((s,k)=>btn('pick:'+k,'<kbd>'+(k+1)+'</kbd>'+esc(s),'option '+(ans&&s===q.a?'right':ans&&ans.raw===s?'wrong':''),lock)).join('')+'</div>'}
-  if(q.type==='type'||q.type==='fix'){body+=field(draft??(q.type==='fix'?q.q:''));footer=submit}
+  if(q.type==='type'||q.type==='fix'){body+=field(draft??(q.type==='fix'?q.q:''));footer=(q.ref&&!ans?btn('forgot','Не знаю'):'')+submit}
   if(q.type==='order'){
    let used=draft||[]
    body+='<div class="tiles linebox">'+used.map(k=>btn('tile:'+k,esc(q.tiles[k]),'btn',lock)).join('')+'</div><div class="tiles">'+q.tiles.map((s,k)=>used.includes(k)?'':btn('tile:'+k,esc(s),'btn',lock)).join('')+'</div>';footer=btn('clear','Сбросить')+submit
@@ -122,20 +123,20 @@ function practice(){
   footer=btn('next',final?'Завершить':'Дальше','btn primary')
   if(q.type==='write'){
    let res=writing(q,ans.raw)
-   feedback='<div class="feedback"><b>Текст сохранён · '+wc(res.count)+'</b><p>Проверены объём, отдельные формы и орфография. Смысл и связность оцени самостоятельно.</p>'+res.notes.map(n=>'<p>'+esc(n)+'</p>').join('')+'<p>Проверь, ответил ли ты на все вопросы и стоит ли глагол в конце после weil и dass.</p>'+(q.sample?'<details><summary>Фразы для сравнения</summary>'+esc(q.sample)+'</details>':'')+'</div>'
+   feedback='<div class="feedback"><b>Текст сохранён · '+wc(res.count)+'</b><p>Проверены объём и отдельные грамматические формы. Смысл и связность оцени самостоятельно.</p>'+res.notes.map(n=>'<p>'+esc(n)+'</p>').join('')+'<p>Проверь, ответил ли ты на все вопросы и стоит ли глагол в конце после weil и dass.</p>'+(q.sample?'<details><summary>Фразы для сравнения</summary>'+esc(q.sample)+'</details>':'')+'</div>'
    footer=btn('revise','Доработать')+footer
   }else if(q.type!=='card'){
    let solution=q.type==='match'?q.ids.map(id=>word(id).de+' — '+word(id).tr).join('\n'):q.a
-   feedback='<div role="status" class="feedback '+(ans.ok?'right':'wrong')+'"><b>'+(ans.self?'Зачтено самостоятельно':ans.ok?'Верно!':q.translate?'Ответ отличается от образца':'Разберём ошибку')+'</b>'+(!ans.ok?'<div class="pre">'+esc(solution)+'</div>':'')+'<div class="pre">'+esc([ans.msg,q.why].filter(Boolean).join('\n'))+'</div>'+(!ans.ok&&q.translate?btn('accept','Мой вариант равнозначен','btn'):'')+'</div>'
+   feedback='<div role="status" class="feedback '+(ans.ok?'right':'wrong')+'"><b>'+(ans.self?'Зачтено самостоятельно':ans.ok?'Верно!':q.translate?'Ответ отличается от образца':'Разберём ошибку')+'</b>'+(!ans.ok&&!q.ref?'<div class="pre">'+esc(solution)+'</div>':'')+'<div class="pre">'+esc([ans.msg,q.why].filter(Boolean).join('\n'))+'</div>'+(q.ref&&word(q.ref)?.ex?'<details><summary>Пример в контексте</summary>'+esc(word(q.ref).ex)+'<small>'+esc(word(q.ref).ru)+'</small></details>':'')+(!ans.ok&&q.translate?btn('accept','Мой вариант равнозначен','btn'):'')+'</div>'
   }
  }
- return '<div class="lesson"><div class="between"><div><small>'+esc(r.title)+'</small><h3>'+esc(r.names[q.section])+'</h3></div>'+ib('leave','close','Выйти с сохранением')+'</div><div class="row progress">'+bar(pct(Object.keys(r.answers).length,r.qs.length))+'<span>'+(i+1)+' / '+r.qs.length+'</span></div><section class="panel exercise">'+body+feedback+'<div class="actions">'+footer+'</div></section><small class="center">Прогресс сохраняется автоматически</small></div>'
+ return '<div class="lesson"><div class="between"><div><small>'+esc(r.title)+'</small><h3>'+esc(r.names[q.section])+'</h3></div>'+ib('leave','close','Выйти с сохранением')+'</div><div class="row progress">'+bar(pct(Object.keys(r.answers).length,r.qs.length))+'<span>'+(i+1)+' / '+r.qs.length+'</span></div><section class="panel exercise">'+body+feedback+'<div class="actions">'+footer+'</div></section><small class="center">Сохранено в браузере</small></div>'
 }
 function completed(){return '<section class="panel center finish">'+box('check',2)+'<h1>Готово, Дима!</h1><p>'+esc(result.title)+' · '+qc(result.count)+'</p>'+(result.n?'<h2>'+pct(result.correct,result.n)+'% верно</h2><p>'+result.correct+' из '+result.n+' заданий с автоматической проверкой</p>':'')+'<div class="row wrap">'+(openErrors().length?btn('page:error','Разобрать ошибки'):'')+btn('page:home','На главную','btn primary')+'</div></section>'}
 function render(reset=false){
  document.body.className=(state.dark?'dark ':'')+(menu?'menu':'')
  let content=({home,book:program,dict:dictionary,repeat:review,error:errors,stats,settings,practice,completed})[page]()
- $('#layout').innerHTML=side()+'<button aria-label="Закрыть меню" class="veil" data-a="menu"></button><main><div class="mobile">'+ib('menu','menu','Открыть меню')+brand+'</div><div class="inner">'+(warning?'<p class="bad">'+esc(warning)+'</p>':'')+content+'</div></main>'
+ $('#layout').innerHTML=side()+'<button aria-label="Закрыть меню" class="veil" data-a="menu"></button><main><div class="mobile">'+ib('menu','menu','Открыть меню')+brand+'</div><div class="inner">'+syncBadge()+(warning?'<p class="bad">'+esc(warning)+'</p>':'')+content+'</div></main>'
  if(reset)window.scrollTo(0,0)
  if(page==='practice'&&$('#answer:not(:disabled)')&&innerWidth>700){let f=$('#answer');f.focus({preventScroll:true});f.setSelectionRange(f.value.length,f.value.length)}
 }
@@ -158,7 +159,7 @@ function next(r){
 }
 function exerciseAction(a,v){
  let r=state.runs[active],i=r.at,q=r.qs[i],ans=r.answers[i],d=r.draft[i]
- if(a==='leave')return go(lesson(active)?'book':active==='review'?'repeat':active.startsWith('cards')?'dict':'error')
+ if(a==='leave'){syncNotify(true);return go(lesson(active)?'book':active==='review'?'repeat':active.startsWith('cards')?'dict':'error')}
  if(a==='next'&&ans)return next(r)
  if(a==='accept'&&ans&&!ans.ok&&q.translate){ans.ok=ans.self=true;track().total--;if(ans.prior)state.errors[q.id]=ans.prior;else delete state.errors[q.id];save();return render()}
  if(a==='revise'&&ans){let j=state.texts.findIndex(t=>t.raw===ans.raw&&t.q===q.q);if(j>=0)state.texts.splice(j,1);delete r.answers[i];save();return render()}
@@ -171,6 +172,7 @@ function exerciseAction(a,v){
   if(!matching)return toast('Сначала выбери слово слева')
   let pairs=r.draft[i]??={};for(let k in pairs)if(pairs[k]===v)delete pairs[k];pairs[matching]=v;matching=null
  }else if(a==='tile'){let used=r.draft[i]??=[];if(used.includes(+v))used.splice(used.indexOf(+v),1);else used.push(+v)}
+ else if(a==='forgot'&&q.ref){record(r,q,'Не знаю',{ok:false});save();render();return}
  else if(a==='submit'||a==='pick'){
   let raw=d??'',res
   if(q.type==='match'){
@@ -219,12 +221,12 @@ document.addEventListener('click',e=>{
  if(a==='err'){errFilter=v;return render()}
  if(a==='fav'){let f=state.favorites;if(f.includes(v))f.splice(f.indexOf(v),1);else f.push(v);save();$('#results').innerHTML=results();return}
  if(a==='train'){let ids=filtered().map(w=>w.id),id='cards-'+filter+'-'+weekFilter+'-'+encodeURIComponent(query);return train(id,'Карточки словаря',mix(ids).slice(0,20).map(card))}
- if(a==='review')return train('review','Интервальное повторение',due().map(card))
+ if(a==='review')return train('review','Интервальное повторение',due().slice(0,10).map(card))
  if(a==='drill')return train('mistakes-'+errFilter,'Работа над ошибками',filteredErrors().map(e=>e.task))
  if(a==='redo')return train('redo-'+v,'Работа над ошибками',[state.errors[v].task])
  if(a==='newword')return newword()
  if(a==='newlesson')return newlesson()
- if(a==='dismiss')return $('#modal').close()
+ if(a==='dismiss'){restoreData=null;return $('#modal').close()}
  if(a==='char'){
   let f=lastInput?.isConnected?lastInput:$('#answer');if(f){f.focus();f.setRangeText(v,f.selectionStart,f.selectionEnd,'end');f.dispatchEvent(new Event('input',{bubbles:true}))}return
  }
@@ -232,6 +234,7 @@ document.addEventListener('click',e=>{
  if(a==='export'){
  let link=document.createElement('a');link.href=URL.createObjectURL(new Blob([JSON.stringify(state)],{type:'application/json'}));link.download='Deutsch-Dima-'+day()+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000);return
  }
+ if(a==='syncsettings'){go('settings');return}
  if(a==='import')return $('#restore').click()
  if(page==='practice')exerciseAction(a,v)
 })
@@ -253,7 +256,7 @@ document.addEventListener('submit',e=>{
   if(!get('title')||!ids.length||ids.length>15)return toast('Укажи название и выбери от 1 до 15 слов')
   if(get('sent')&&(!get('ru')||!get('sent').includes(' ')))return toast('Добавь фразу из нескольких слов и перевод')
   state.custom.unshift({id,title:get('title'),ids,sent:get('sent'),ru:get('ru'),writing:get('writing'),min:ids.length*3+5})
- }else if(restoreData){state=restoreData;restoreData=null;active='';weekIndex=current().w}
+ }else if(restoreData){state=restoreData;upgradeCourse(state);restoreData=null;active='';weekIndex=current().w}
  $('#modal').close();save();render();toast('Сохранено')
  if(data.has('title'))$('.spacer:last-child')?.scrollIntoView()
 })
@@ -264,7 +267,7 @@ document.addEventListener('change',async e=>{
  if(f.id==='restore'&&f.files[0]){
  try{
  let data=JSON.parse(await f.files[0].text())
- if(data.version!==1||Object.keys(initial()).some(k=>typeof data[k]!==typeof initial()[k]||Array.isArray(data[k])!==Array.isArray(initial()[k])||data[k]===null))throw Error()
+ if(!validProgress(data)||data.version!==1||Object.keys(initial()).some(k=>typeof data[k]!==typeof initial()[k]||Array.isArray(data[k])!==Array.isArray(initial()[k])||data[k]===null))throw Error()
  if(!data.added.every(w=>/^u\d+$/.test(w.id)&&typeof w.de==='string'&&typeof w.tr==='string')||!data.custom.every(l=>/^u\d+$/.test(l.id)&&l.ids.every(id=>[...words,...data.added].some(w=>w.id===id))))throw Error()
  restoreData=data;modal('Восстановить прогресс?','<p>Копия содержит '+Object.keys(data.done).length+' завершённых уроков. Она заменит текущие результаты.</p>','Восстановить')
  }catch{toast('Не удалось прочитать копию Deutsch Dima')}finally{f.value=''}
@@ -272,7 +275,7 @@ document.addEventListener('change',async e=>{
 })
 document.addEventListener('keydown',e=>{
  lastActivity=Date.now()
- if($('#modal').open||e.isComposing)return
+ if($('#modal').open||e.isComposing||e.target.id==='cloudKey')return
  if(e.key==='Escape'&&menu)return $('.veil').click()
  if(page!=='practice')return
  let r=state.runs[active],q=r.qs[r.at],ans=r.answers[r.at]
@@ -286,7 +289,7 @@ document.addEventListener('keydown',e=>{
   if(q.type==='card'&&showCard&&+e.key<=2)exerciseAction('card',String(+e.key-1))
  }
 })
-setInterval(()=>{if(page==='practice'&&!document.hidden&&Date.now()-lastActivity<120000){track().seconds+=5;save()}},5000)
+setInterval(()=>{if(page==='practice'&&!document.hidden&&Date.now()-lastActivity<120000){const elapsed=track().seconds+=5;save(elapsed%60===0)}},5000)
 
 function backupFile(){
  return new File([JSON.stringify(state)],'Deutsch-Dima-'+day()+'.json',{type:'application/json'})
@@ -305,7 +308,7 @@ function offlineStatus(text){
 }
 if(location.protocol!=='file:'&&'serviceWorker' in navigator){
  offlineStatus('Курс загружается для занятий без интернета…')
- navigator.serviceWorker.register('./sw.js').then(reg=>{
+ navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
    if(reg.installing)reg.installing.addEventListener('statechange',e=>{
     if(e.target.state==='redundant'&&!reg.active)offlineStatus('Не удалось загрузить курс. Проверь подключение и обнови страницу.')
    })
@@ -313,4 +316,7 @@ if(location.protocol!=='file:'&&'serviceWorker' in navigator){
  }).then(()=>offlineStatus('Курс сохранён на устройстве. Можно заниматься без интернета.'))
  .catch(()=>offlineStatus('Не удалось сохранить курс для занятий без интернета. Открой сайт в обычном браузере.'))
 }
+if(location.hash==='#sync')page='settings'
 render()
+startCloud()
+

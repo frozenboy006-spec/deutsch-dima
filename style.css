@@ -50,3 +50,18 @@ dialog{border:none;background:var(--card);color:var(--ink);width:min(528px,94%);
   main{padding-bottom:calc(30px + env(safe-area-inset-bottom))}
   aside{height:100dvh;overflow-y:auto;padding-bottom:calc(18px + env(safe-area-inset-bottom))}
 }
+
+.syncLink{display:flex;align-items:center;gap:6px;padding:8px 0;margin:-12px 0 12px;color:var(--muted);font-size:.87rem;background:none;text-align:left}
+.syncLink:hover,#cloudPanel a{color:var(--ink);text-decoration:underline}
+#cloudPanel{margin-bottom:20px;overflow-wrap:anywhere}
+#cloudPanel summary{font-weight:650;cursor:pointer}
+#cloudPanel ol{padding-left:22px;line-height:1.55}
+#cloudPanel li{margin:10px 0}
+#cloudPanel .rememberKey{display:flex;align-items:center;gap:10px;margin:12px 0}
+#cloudPanel input[type=checkbox]{width:19px;height:19px;margin:0;accent-color:#ffc411}
+#cloudPanel .btn{margin-top:12px}
+#cloudPanel .conflict{background:var(--soft);border-radius:16px;padding:16px;margin-bottom:16px}
+#cloudStatus{font-weight:600;color:var(--ink)}
+.exercise details{margin-top:12px;line-height:1.55}
+.exercise summary{cursor:pointer}
+
