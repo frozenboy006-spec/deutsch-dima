@@ -56,13 +56,18 @@ function modules(l){
   const pool=ids.filter((id,i)=>test?i%2===1:i%2===0)
   a=mix(pool).slice(0,test?12:10).map((id,i)=>recall(id,test?1:i))
   b=items.filter((u,i)=>i%2===(test?1:0)).map((u,i)=>task(u,i%2?'order':'gap'))
-  if(review)for(let k of [1,5]){let r=w.read;c.push({type:'choose',id:'read'+l.w+'-'+k,prompt:'Прочитай текст и ответь на вопрос',passage:r[0],q:r[k],a:r[k+1],opts:mix(r.slice(k+1,k+4)),group:'Чтение',why:'В тексте верному варианту соответствует фраза «'+r[k+1]+'».'})}
-  else c=items.filter((u,i)=>i%2===0).map(u=>task(u,'sent'))
+  if(!review)c=items.filter((u,i)=>i%2===0).map(u=>task(u,'sent'))
  }
- const prompt=custom?l.writing:test?'Составь итоговое письмо по теме «'+w.title+'». Опиши ситуацию, обоснуй решение и предложи следующий шаг.':review?w.read[9]+' Ответь по-немецки, опираясь на текст.':t.i===0?'Ты получил два чертежа одной детали с разными индексами изменения. Напиши коллеге, какую версию ты видишь, что нужно уточнить и почему ты пока не отдаёшь чертёж в производство.':['Напиши коллеге сообщение по теме «','Составь краткий отчёт по теме «','Сформулируй запрос на уточнение по теме «','Объясни руководителю проблему по теме «','Предложи решение в письме по теме «'][l.d]+t.title+'». Укажи причину, деталь и следующий шаг.'
- if(prompt)d.push({type:'write',id:'write'+l.id,q:prompt,passage:review?w.read[0]:null,min:test?90:review?65:45,group:'Письмо',ids:t?ids.slice(3):ids.slice(0,5),sample:t?.extra.ex||items.map(x=>x.ex).join(' ')||l.sent})
- const titles=['Лексика','Грамматика',review?'Чтение':test?'Перевод':'Рабочая ситуация','Письмо']
- return [a,b,c,d].map((qs,i)=>({name:titles[i],sub:[t?'7 слов и выражений'+(a.length>7?' и повторение':''):custom?'Свой словарь':'Лексика недели',w?.grammar||'Порядок слов',review?'Понимание текста':test?'Предложения недели':'Сборка фразы',test?'Итоговое письмо':review?'Ответ по тексту':'Сообщение коллеге'][i],icon:['cards','book','target','pen'][i],min:(test?[10,8,12,15]:review?[9,7,12,12]:[10,5,5,15])[i],qs})).filter(m=>m.qs.length)
+ const prompt=custom?l.writing:test?'Составь итоговое письмо по теме «'+w.title+'». Опиши ситуацию, обоснуй решение и предложи следующий шаг.':review?w.read[9]+' Ответь по-немецки, опираясь на текст.':t.i===0?'Напиши коллеге в цех. Объясни, чем отличаются версии B и C, что уже можно делать и какого подтверждения нужно дождаться перед сверлением.':['Напиши коллеге сообщение по теме «','Составь краткий отчёт по теме «','Сформулируй запрос на уточнение по теме «','Объясни руководителю проблему по теме «','Предложи решение в письме по теме «'][l.d]+t.title+'». Укажи причину, деталь и следующий шаг.'
+ if(prompt)d.push({type:'write',id:'write'+l.id,q:prompt,passage:review?w.read[0]:t?.i===0?casesDE[0][0]:null,min:test?90:review?65:45,group:'Письмо',ids:t?ids.slice(3):ids.slice(0,5),sample:t?.extra.ex||items.map(x=>x.ex).join(' ')||l.sent})
+ const ms=[
+  {name:'Лексика',sub:t?'7 слов и выражений'+(a.length>7?' и повторение':''):custom?'Свой словарь':'Лексика недели',icon:'cards',min:review?9:10,qs:a},
+  {name:'Грамматика',sub:w?.grammar||'Порядок слов',icon:'book',min:test?8:review?7:5,qs:b},
+  {name:test?'Перевод':'Рабочая ситуация',sub:test?'Предложения недели':'Сборка фразы',icon:'target',min:test?12:5,qs:c}
+ ]
+ if(!custom)ms.push({name:'Чтение',sub:'Немецкий текст · 3 вопроса',icon:'dict',min:review?15:7,qs:readSet(l)})
+ ms.push({name:'Письмо',sub:test?'Итоговое письмо':review?'Ответ по тексту':'Сообщение коллеге',icon:'pen',min:review?12:15,qs:d})
+ return ms.filter(m=>m.qs.length)
 }
 function upgradeCourse(s){
  // Preserve typed answers and writing. Do not silently drop a draft from a retired task.
@@ -74,8 +79,31 @@ function upgradeCourse(s){
   for(const [i,ans] of Object.entries(r.answers)){
    if(!ans.ok&&caseOnly(r.qs[i],ans.raw)){ans.ok=true;ans.msg=''}
   }
-  if(r.edition===2||!lessons.some(l=>l.id===r.id))continue
-  const l=lesson(r.id),ms=modules(l),qs=ms.flatMap((m,section)=>m.qs.map(q=>({...q,section})))
+  if(r.edition>=3||!lessons.some(l=>l.id===r.id))continue
+  const l=lesson(r.id)
+  if(r.edition===2){
+   // Keep the existing random order, due words and in-progress answers intact.
+   const start=r.qs.findIndex(q=>q.type==='write')
+   if(start<0)continue
+   const recap=l.d===5,section=r.qs[start].section-(recap?1:0)
+   const reading=readSet(l).map(q=>({...q,section}))
+   if(recap){
+    for(const q of reading.splice(0,2)){
+     const old=r.qs.find(x=>x.id===q.id)
+     if(old)Object.assign(old,q,{opts:old.opts})
+    }
+   }else{
+    r.names.splice(section,0,'Чтение')
+    r.qs[start].section++
+   }
+   const shift=i=>i<start?+i:+i+reading.length
+   const remap=values=>Object.fromEntries(Object.entries(values).map(([k,v])=>[shift(+k),v]))
+   r.qs.splice(start,0,...reading)
+   if(r.at!==start||r.draft[start]||r.answers[start])r.at=shift(r.at)
+   r.answers=remap(r.answers);r.draft=remap(r.draft);r.edition=3
+   continue
+  }
+  const ms=modules(l),qs=ms.flatMap((m,section)=>m.qs.map(q=>({...q,section})))
   let answers={},draft={},unmapped=false
   for(let i=0;i<r.qs.length;i++){
    const q=r.qs[i],ans=r.answers[i],v=r.draft[i]
@@ -85,19 +113,19 @@ function upgradeCourse(s){
     if(!ans&&v!==undefined&&String(v).length)unmapped=true
     continue
    }
-   qs[j]={...q,section:qs[j].section}
+   qs[j]={...qs[j],...q,section:qs[j].section}
    if(ans)answers[j]=ans
    if(v!==undefined)draft[j]=v
   }
   if(unmapped)continue
-  Object.assign(r,{qs,names:ms.map(m=>m.name),answers,draft,edition:2,at:Math.max(0,qs.findIndex((q,i)=>!answers[i]))})
+  Object.assign(r,{qs,names:ms.map(m=>m.name),answers,draft,edition:3,at:Math.max(0,qs.findIndex((q,i)=>!answers[i]))})
  }
  return s
 }
 
 function makeRun(id,ms,title){
  let qs=ms.flatMap((m,i)=>m.qs.map(q=>({...q,section:i})))
- return state.runs[id]={edition:2,id,title,qs,names:ms.map(m=>m.name),answers:{},draft:{},at:0}
+ return state.runs[id]={edition:3,id,title,qs,names:ms.map(m=>m.name),answers:{},draft:{},at:0}
 }
 function grade(q,raw){
  let v=norm(raw),a=norm(q.a)
@@ -122,7 +150,7 @@ function writing(q,raw){
 function record(r,q,raw,res){
  let item=r.answers[r.at]={raw,...res}
  if(q.type==='card')remember(q.wid,res.ok)
- else if(q.type==='write'){state.texts.unshift({title:r.title,raw,date:day(),q:q.q})}
+ else if(q.type==='write'){state.texts.unshift({title:r.title,raw,date:day(),q:q.q,source:q.passage||undefined})}
  else{
   let stats=track();stats.total++
   if(res.ok)stats.correct++

@@ -65,3 +65,20 @@ dialog{border:none;background:var(--card);color:var(--ink);width:min(528px,94%);
 .exercise details{margin-top:12px;line-height:1.55}
 .exercise summary{cursor:pointer}
 
+
+.color4{background:#ffeadf;color:#b24b2c}.planrow .color3{background:#dff4fa;color:#176981}
+.readHead{display:flex;justify-content:space-between;font-size:.9rem;color:var(--muted);margin:0 0 10px}
+.readingText{border:1px solid var(--border);border-radius:16px;padding:12px;background:var(--soft);text-align:left;line-height:1.55;hyphens:auto;overflow-wrap:anywhere}
+.readingText>div{display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;padding:6px;border-radius:10px}
+.readingText>div>span{display:grid;place-items:center;height:24px;border-radius:50%;background:var(--card);color:var(--muted);font-size:.82rem;font-weight:600}
+.readingText .evidence{background:var(--highlight)}.readingText .evidence span{color:#262626;background:var(--yellow)}
+.readingText~h2{font-size:clamp(1.1rem,3vw,1.4rem);line-height:1.32;margin:0 0 16px}
+.aiReview{margin-top:20px;padding:20px 0 0;border-top:1px solid var(--border);text-align:left;overflow-wrap:anywhere}
+.aiReview p,.aiSettings p{margin:10px 0 15px;line-height:1.5}.aiReview .aiNotice,.aiReview small{font-size:.875rem;color:var(--muted)}
+.aiResult h4{margin:18px 0 5px;color:var(--success)}.aiResult p{margin:5px 0;color:var(--ink)}.aiResult{margin-bottom:16px}
+.saveAI{display:flex;align-items:center;gap:10px;font-size:.92rem;margin:14px 0;cursor:pointer}
+.saveAI input[type=checkbox]{width:19px;height:19px;flex-shrink:0;margin:0;accent-color:var(--success)}
+.aiSettings a,.aiReview a{color:inherit;text-decoration:underline}.copyAI{margin-top:10px}
+.aiReview .btn,.aiSettings .btn{white-space:normal;max-width:100%;height:auto;min-height:44px}
+@media(max-width:600px){.readingText{padding:5px}.readingText>div{gap:7px}.aiReview .btn,.aiSettings .btn{width:100%}.readingText~.options{grid-template-columns:1fr}}
+

@@ -29,7 +29,7 @@ function progressSummary(s){
 function syncPanel(){
  let controls=''
  if(!cloud.token){
-  controls='<p>Подключи свой закрытый репозиторий <b>deutsch-dima-progress</b>. Туда попадут ответы, черновики, словарь и статистика. В истории GitHub останутся и прошлые версии.</p>'+
+  controls='<p>Подключи свой закрытый репозиторий <b>deutsch-dima-progress</b>. Туда попадут ответы, разборы ИИ, черновики, словарь и статистика. В истории GitHub останутся и прошлые версии.</p>'+
   '<details id="setup"><summary>Как подключить устройство</summary><ol>'+
   '<li>Войди в GitHub как <b>frozenboy006-spec</b>. <a href="'+githubSetup+'" target="_blank" rel="noopener noreferrer">Создай ключ для этого устройства</a>. Дай ему уникальное имя.</li>'+
   '<li>В разделе Repository access выбери <b>Only select repositories</b> и только <b>deutsch-dima-progress</b>.</li>'+
@@ -52,14 +52,14 @@ function statusCloud(msg,refresh=false){
  if(refresh&&$('#cloudPanel'))$('#cloudPanel').outerHTML=syncPanel()
  for(const selector of ['#cloudStatus','#syncShort'])if($(selector))$(selector).textContent=msg
 }
-function vault(action,value){
+function vault(action,value,slot='sync'){
  return new Promise((resolve,reject)=>{
   const req=indexedDB.open('deutsch-dima-device',1)
   req.onupgradeneeded=()=>req.result.createObjectStore('device')
   req.onerror=()=>reject(Error('vault'))
   req.onsuccess=()=>{
    const db=req.result,tx=db.transaction('device',action==='get'?'readonly':'readwrite'),store=tx.objectStore('device')
-   const op=action==='put'?store.put(value,'sync'):action==='delete'?store.delete('sync'):store.get('sync')
+   const op=action==='put'?store.put(value,slot):action==='delete'?store.delete(slot):store.get(slot)
    tx.oncomplete=()=>{db.close();resolve(op.result)}
    tx.onabort=()=>{db.close();reject(Error('vault'))}
   }
@@ -67,11 +67,11 @@ function vault(action,value){
 }
 // A non-exportable key protects against accidental inclusion in plaintext backups.
 // As with any saved login, only enable this on a trusted device.
-async function keepCredential(token){
+async function keepCredential(token,slot='sync'){
  const key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt'])
  const iv=crypto.getRandomValues(new Uint8Array(12))
  const data=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(token))
- await vault('put',{key,iv,data})
+ await vault('put',{key,iv,data},slot)
 }
 async function requestGit(url,body){
  const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),18000)

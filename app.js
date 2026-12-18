@@ -86,9 +86,9 @@ function errors(){
 }
 function stats(){
  let ds=Object.values(state.days),sum=k=>ds.reduce((a,d)=>a+d[k],0),n=lessons.filter(l=>state.done[l.id]).length
- return head('Статистика','Результаты за всё время')+'<div class="statgrid">'+[[n+' / 84','Уроки курса'],[Object.keys(state.srs).length,'Слов в работе'],[sum('total')?pct(sum('correct'),sum('total'))+'%':'—','Точность'],[Math.floor(sum('seconds')/60)+' мин','Время занятий']].map(([v,t])=>'<section class="panel"><h2>'+v+'</h2><small>'+t+'</small></section>').join('')+'</div><section class="panel spacer"><h3>Последние 7 дней</h3>'+Array.from({length:7},(_,i)=>{let d=day(i-6),m=Math.floor((state.days[d]?.seconds||0)/60);return '<div class="row line"><span>'+dateLabel(d,{day:'numeric',month:'short'})+'</span>'+bar(Math.min(100,pct(m,state.goal)))+'<b>'+m+' мин</b></div>'}).join('')+'<small>Цель — '+state.goal+' минут в день. Время считается во время работы над заданиями.</small></section><section class="panel spacer"><h3>История занятий</h3><p>Точность учитывает автоматически проверенные задания. Карточки и самопроверка в неё не входят.</p>'+state.history.map(h=>'<div class="line between"><div>'+esc(h.title)+'<small>'+dateLabel(h.date)+'</small></div><b>'+(h.n?h.correct+' / '+h.n:qc(h.count))+'</b></div>').join('')+'</section><section class="panel spacer"><h3>Мои тексты</h3>'+ (state.texts.map(t=>'<details><summary>'+esc(t.title)+' · '+dateLabel(t.date)+'</summary><p>'+esc(t.q)+'</p><div class="pre">'+esc(t.raw)+'</div></details>').join('')||'<p>Здесь сохраняются письменные работы.</p>')+'</section>'
+ return head('Статистика','Результаты за всё время')+'<div class="statgrid">'+[[n+' / 84','Уроки курса'],[Object.keys(state.srs).length,'Слов в работе'],[sum('total')?pct(sum('correct'),sum('total'))+'%':'—','Точность'],[Math.floor(sum('seconds')/60)+' мин','Время занятий']].map(([v,t])=>'<section class="panel"><h2>'+v+'</h2><small>'+t+'</small></section>').join('')+'</div><section class="panel spacer"><h3>Последние 7 дней</h3>'+Array.from({length:7},(_,i)=>{let d=day(i-6),m=Math.floor((state.days[d]?.seconds||0)/60);return '<div class="row line"><span>'+dateLabel(d,{day:'numeric',month:'short'})+'</span>'+bar(Math.min(100,pct(m,state.goal)))+'<b>'+m+' мин</b></div>'}).join('')+'<small>Цель — '+state.goal+' минут в день. Время считается во время работы над заданиями.</small></section><section class="panel spacer"><h3>История занятий</h3><p>Точность учитывает автоматически проверенные задания. Карточки и самопроверка в неё не входят.</p>'+state.history.map(h=>'<div class="line between"><div>'+esc(h.title)+'<small>'+dateLabel(h.date)+'</small></div><b>'+(h.n?h.correct+' / '+h.n:qc(h.count))+'</b></div>').join('')+'</section><section class="panel spacer"><h3>Мои тексты</h3>'+ (state.texts.map((t,i)=>'<details><summary>'+esc(t.title)+' · '+dateLabel(t.date)+'</summary><p>'+esc(t.q)+'</p><div class="pre">'+esc(t.raw)+'</div>'+tutorBox(t,i)+'</details>').join('')||'<p>Здесь сохраняются письменные работы.</p>')+'</section>'
 }
-function settings(){return head('Личный кабинет','Технический немецкий')+syncPanel()+'<section class="panel"><h3>Индивидуальный план</h3><p>12 недель практики для работы и жизни в Германии. Уделяем внимание управлению, порядку слов, пассиву, прошедшему времени, окончаниям, орфографии и устойчивым сочетаниям.</p><label>Дневная цель в минутах<select id="goal">'+[30,35,40,45,50,55,60].map(g=>'<option '+(g===state.goal?'selected':'')+'>'+g+'</option>').join('')+'</select></label></section><section class="panel spacer"><h3>Прогресс и резервные копии</h3><p>Копия содержит ответы, словарь и тексты. Ключ синхронизации в неё не входит. Восстановление заменит текущие результаты, в том числе в подключённом облаке.</p><div class="row wrap">'+btn('export','Сохранить копию','btn primary')+btn('import','Восстановить из файла')+(canSend()?btn('sendcopy','Поделиться копией…'):'')+'</div></section><section class="panel spacer"><h3>Занятия без интернета</h3><p id="offline">'+offlineLabel+'</p><p>Чтобы открывать курс с главного экрана, добавь сайт на него через меню браузера. Первый раз запусти приложение с интернетом.</p></section><section class="panel spacer"><h3>Клавиатура</h3><p>Tab — переход по элементам, Enter — проверка и продолжение, цифры — выбор ответа, пробел — переворот карточки, Ctrl + Enter — проверка текста. Для ввода ä, ö, ü, ß есть отдельные кнопки.</p></section>'}
+function settings(){return head('Личный кабинет','Технический немецкий')+syncPanel()+tutorSettings()+'<section class="panel spacer"><h3>Индивидуальный план</h3><p>12 недель практики для работы и жизни в Германии. Уделяем внимание управлению, порядку слов, пассиву, прошедшему времени, окончаниям, орфографии и устойчивым сочетаниям.</p><label>Дневная цель в минутах<select id="goal">'+[30,35,40,45,50,55,60].map(g=>'<option '+(g===state.goal?'selected':'')+'>'+g+'</option>').join('')+'</select></label></section><section class="panel spacer"><h3>Прогресс и резервные копии</h3><p>Копия содержит ответы, словарь и тексты. Ключи доступа в неё не входят. Восстановление заменит текущие результаты, в том числе в подключённом облаке.</p><div class="row wrap">'+btn('export','Сохранить копию','btn primary')+btn('import','Восстановить из файла')+(canSend()?btn('sendcopy','Поделиться копией…'):'')+'</div></section><section class="panel spacer"><h3>Занятия без интернета</h3><p id="offline">'+offlineLabel+'</p><p>Чтобы открывать курс с главного экрана, добавь сайт на него через меню браузера. Первый раз запусти приложение с интернетом.</p></section><section class="panel spacer"><h3>Клавиатура</h3><p>Tab — переход по элементам, Enter — проверка и продолжение, цифры — выбор ответа, пробел — переворот карточки, Ctrl + Enter — сохранение текста. Для ввода ä, ö, ü, ß есть отдельные кнопки.</p></section>'}
 
 const chars=()=>'<div class="row wrap chars">'+[...'äöüßÄÖÜ'].map(c=>btn('char:'+c,c,'btn')).join('')+'</div>'
 function practice(){
@@ -101,6 +101,7 @@ function practice(){
   footer=showCard?btn('card:0','Ещё раз')+btn('card:1','Помню','btn primary'):btn('flip','Перевернуть','btn primary')
  }else{
   body=(q.repeat?'<b class="tag">Из прошлых ошибок</b>':'')+'<p>'+esc(q.prompt||'Письменное задание')+'</p>'+(q.passage?'<div class="passage" lang="de">'+esc(q.passage)+'</div>':'')+'<h2>'+esc(q.q||'')+'</h2>'+(q.hint?'<p>'+esc(q.hint)+'</p>':'')
+  if(q.lines)body=readingView(q,ans)
   if(!ans&&q.ref&&q.type==='type'){const w=word(q.ref);body+='<details class="wordHint"><summary>Подсказка</summary><p>'+esc(w.de.slice(0,noun(w)?5:1))+'…</p></details>'}
   if(q.type==='choose'){body+='<div class="options">'+q.opts.map((s,k)=>btn('pick:'+k,'<kbd>'+(k+1)+'</kbd>'+esc(s),'option '+(ans&&s===q.a?'right':ans&&ans.raw===s?'wrong':''),lock)).join('')+'</div>'}
   if(q.type==='type'||q.type==='fix'){body+=field(draft??(q.type==='fix'?q.q:''));footer=(q.ref&&!ans?btn('forgot','Не знаю'):'')+submit}
@@ -115,7 +116,7 @@ function practice(){
    return btn((col?'right:':'left:')+id,(num>=0?'<kbd>'+(num+1)+'</kbd>':'')+esc(col?word(id).tr:word(id).de),'option '+status,lock)}).join('')+'</div>').join('')+'</div><small>Выбери слово слева, затем его перевод справа.</small>';footer=btn('clear','Сбросить')+submit
   }
   if(q.type==='write'){
-   body+='<p>Цель — от '+q.min+' слов. Используй лексику по теме.</p><div class="tiles">'+q.ids.map(id=>'<b class="tag">'+esc(word(id).de)+'</b>').join('')+'</div>'+field(draft||'',7)+'<small id="count">'+wc(writing(q,draft||'').count)+'</small>';footer=btn('submit','Проверить текст','btn primary')
+   body+='<p>Цель — от '+q.min+' слов. Используй лексику по теме.</p><div class="tiles">'+q.ids.map(id=>'<b class="tag">'+esc(word(id).de)+'</b>').join('')+'</div>'+field(draft||'',7)+'<small id="count">'+wc(writing(q,draft||'').count)+'</small><small>После сохранения можно запросить разбор с ИИ.</small>';footer=btn('submit','Сохранить текст','btn primary')
   }
  }
  if(ans){
@@ -123,7 +124,9 @@ function practice(){
   footer=btn('next',final?'Завершить':'Дальше','btn primary')
   if(q.type==='write'){
    let res=writing(q,ans.raw)
-   feedback='<div class="feedback"><b>Текст сохранён · '+wc(res.count)+'</b><p>Проверены объём и отдельные грамматические формы. Смысл и связность оцени самостоятельно.</p>'+res.notes.map(n=>'<p>'+esc(n)+'</p>').join('')+'<p>Проверь, ответил ли ты на все вопросы и стоит ли глагол в конце после weil и dass.</p>'+(q.sample?'<details><summary>Фразы для сравнения</summary>'+esc(q.sample)+'</details>':'')+'</div>'
+   feedback='<div class="feedback"><b>Текст сохранён · '+wc(res.count)+'</b><p>Проверены объём и отдельные грамматические формы. Для проверки смысла и связности запроси разбор ниже.</p>'+res.notes.map(n=>'<p>'+esc(n)+'</p>').join('')+'<p>Проверь, ответил ли ты на все вопросы и стоит ли глагол в конце после weil и dass.</p>'+(q.sample?'<details><summary>Фразы для сравнения</summary>'+esc(q.sample)+'</details>':'')+'</div>'
+   const idx=state.texts.findIndex(t=>t.q===q.q&&t.raw===ans.raw)
+   feedback+=tutorBox(state.texts[idx],idx)
    footer=btn('revise','Доработать')+footer
   }else if(q.type!=='card'){
    let solution=q.type==='match'?q.ids.map(id=>word(id).de+' — '+word(id).tr).join('\n'):q.a
@@ -162,7 +165,7 @@ function exerciseAction(a,v){
  if(a==='leave'){syncNotify(true);return go(lesson(active)?'book':active==='review'?'repeat':active.startsWith('cards')?'dict':'error')}
  if(a==='next'&&ans)return next(r)
  if(a==='accept'&&ans&&!ans.ok&&q.translate){ans.ok=ans.self=true;track().total--;if(ans.prior)state.errors[q.id]=ans.prior;else delete state.errors[q.id];save();return render()}
- if(a==='revise'&&ans){let j=state.texts.findIndex(t=>t.raw===ans.raw&&t.q===q.q);if(j>=0)state.texts.splice(j,1);delete r.answers[i];save();return render()}
+ if(a==='revise'&&ans){let j=state.texts.findIndex(t=>t.raw===ans.raw&&t.q===q.q);if(j>=0&&!state.texts[j].review&&state.texts[j]!==tutor.pending)state.texts.splice(j,1);delete r.answers[i];save();return render()}
  if(ans)return
  if(a==='flip')showCard=!showCard
  else if(a==='card'){record(r,q,v,{ok:v==='1'});return next(r)}
@@ -191,7 +194,10 @@ function exerciseAction(a,v){
   record(r,q,raw,res)
  }else return
  save();render()
- if(r.answers[i])$('.actions').scrollIntoView({block:'nearest'})
+ if(r.answers[i]){
+  if(q.type==='write')$('.aiReview')?.scrollIntoView({block:'start'})
+  else $('.actions').scrollIntoView({block:'nearest'})
+ }
 }
 function modal(title,content,submit){
  $('#modal').innerHTML='<div class="between"><h3>'+title+'</h3>'+ib('dismiss','close','Закрыть')+'</div><form id="actionform">'+content+'<div class="actions">'+btn('dismiss','Отмена')+'<button class="btn primary">'+submit+'</button></div></form>'
@@ -211,6 +217,7 @@ document.addEventListener('click',e=>{
  lastActivity=Date.now()
  let el=e.target.closest('[data-a]');if(!el)return
  let [a,v]=el.dataset.a.split(':')
+ if(a.startsWith('ai'))return tutorAction(a,v)
  if(a==='menu'){menu=!menu;document.body.classList.toggle('menu',menu);return}
  if(a==='page'){if(v==='book')weekIndex=current().w;return go(v)}
  if(a==='theme'){state.dark=!!+v;save();document.body.classList.toggle('dark',state.dark);$('aside').outerHTML=side();return}
@@ -316,7 +323,8 @@ if(location.protocol!=='file:'&&'serviceWorker' in navigator){
  }).then(()=>offlineStatus('Курс сохранён на устройстве. Можно заниматься без интернета.'))
  .catch(()=>offlineStatus('Не удалось сохранить курс для занятий без интернета. Открой сайт в обычном браузере.'))
 }
-if(location.hash==='#sync')page='settings'
+if(['#sync','#ai'].includes(location.hash))page='settings'
 render()
 startCloud()
+startTutor().then(()=>{if(location.hash==='#ai')$('#ai')?.scrollIntoView({block:'center'})})
 
