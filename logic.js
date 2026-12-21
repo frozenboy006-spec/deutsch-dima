@@ -15,7 +15,7 @@ function remember(id,ok){
  let r=state.srs[id]
  if(!r)track().words++
  let stage=ok?Math.min((r?.stage||0)+(r?.last===day()&&r.stage?0:1),7):0
- state.srs[id]={stage,due:day([1,1,2,4,7,14,30,60][stage]),last:day()}
+ state.srs[id]={...r,stage,due:day([1,1,2,4,7,14,30,60][stage]),last:day()}
 }
 const norm=s=>String(s).normalize('NFC').toLowerCase().trim().replace(/\s+/g,' ').replace(/\s+([,.!?])/g,'$1').replace(/[.!?]+$/,'').replace(/, /g,' ').replaceAll('ё','е')
 const noun=w=>/^(der|die|das) /.test(w.de)
@@ -59,13 +59,13 @@ function modules(l){
   if(!review)c=items.filter((u,i)=>i%2===0).map(u=>task(u,'sent'))
  }
  const prompt=custom?l.writing:test?'Составь итоговое письмо по теме «'+w.title+'». Опиши ситуацию, обоснуй решение и предложи следующий шаг.':review?w.read[9]+' Ответь по-немецки, опираясь на текст.':t.i===0?'Напиши коллеге в цех. Объясни, чем отличаются версии B и C, что уже можно делать и какого подтверждения нужно дождаться перед сверлением.':['Напиши коллеге сообщение по теме «','Составь краткий отчёт по теме «','Сформулируй запрос на уточнение по теме «','Объясни руководителю проблему по теме «','Предложи решение в письме по теме «'][l.d]+t.title+'». Укажи причину, деталь и следующий шаг.'
- if(prompt)d.push({type:'write',id:'write'+l.id,q:prompt,passage:review?w.read[0]:t?.i===0?casesDE[0][0]:null,min:test?90:review?65:45,group:'Письмо',ids:t?ids.slice(3):ids.slice(0,5),sample:t?.extra.ex||items.map(x=>x.ex).join(' ')||l.sent})
+ if(prompt)d.push({type:'write',id:'write'+l.id,q:prompt,passage:review||t?.i===0?readSet(l)[0].passage:null,min:test?90:review?65:45,group:'Письмо',ids:t?ids.slice(3):ids.slice(0,5),sample:t?.extra.ex||items.map(x=>x.ex).join(' ')||l.sent})
  const ms=[
   {name:'Лексика',sub:t?'7 слов и выражений'+(a.length>7?' и повторение':''):custom?'Свой словарь':'Лексика недели',icon:'cards',min:review?9:10,qs:a},
   {name:'Грамматика',sub:w?.grammar||'Порядок слов',icon:'book',min:test?8:review?7:5,qs:b},
   {name:test?'Перевод':'Рабочая ситуация',sub:test?'Предложения недели':'Сборка фразы',icon:'target',min:test?12:5,qs:c}
  ]
- if(!custom)ms.push({name:'Чтение',sub:'Немецкий текст · 3 вопроса',icon:'dict',min:review?15:7,qs:readSet(l)})
+ if(!custom)ms.push({name:'Чтение',sub:'B2–C1 · анализ ситуации',icon:'dict',min:review?18:11,qs:readSet(l)})
  ms.push({name:'Письмо',sub:test?'Итоговое письмо':review?'Ответ по тексту':'Сообщение коллеге',icon:'pen',min:review?12:15,qs:d})
  return ms.filter(m=>m.qs.length)
 }
@@ -79,6 +79,13 @@ function upgradeCourse(s){
   for(const [i,ans] of Object.entries(r.answers)){
    if(!ans.ok&&caseOnly(r.qs[i],ans.raw)){ans.ok=true;ans.msg=''}
   }
+  if(r.edition===3&&lessons.some(l=>l.id===r.id)&&r.qs.some(q=>q.lines&&!q.advanced)){
+   const updated=readSet(lesson(r.id))
+   r.qs.forEach((q,i)=>{
+    if(!q.lines||q.advanced||r.answers[i]||r.draft[i]!==undefined)return
+    r.qs[i]={...updated[q.step-1],section:q.section}
+   })
+  }
   if(r.edition>=3||!lessons.some(l=>l.id===r.id))continue
   const l=lesson(r.id)
   if(r.edition===2){
@@ -89,8 +96,9 @@ function upgradeCourse(s){
    const reading=readSet(l).map(q=>({...q,section}))
    if(recap){
     for(const q of reading.splice(0,2)){
-     const old=r.qs.find(x=>x.id===q.id)
-     if(old)Object.assign(old,q,{opts:old.opts})
+     const old=r.qs[start-3+q.step]
+     if(r.answers[r.qs.indexOf(old)])Object.assign(old,{lines:old.passage.split(/(?<=[.!?]) /),step:q.step})
+     else Object.assign(old,q)
     }
    }else{
     r.names.splice(section,0,'Чтение')

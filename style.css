@@ -128,3 +128,15 @@ dialog{border:none;background:var(--card);color:var(--ink);width:min(528px,94%);
 }
 
 .aiReview .aiConnect{flex-basis:100%}.aiReview .aiActions>p{flex-basis:100%;margin:0}
+.reader{padding:20px 24px;border:1px solid var(--border);background:var(--soft);border-radius:16px;margin:12px 0 24px}
+.reader p,#choiceTranslations p{color:var(--ink);font-size:1.04rem;line-height:1.95;margin:0}
+.reader p+p{margin-top:16px}.reader sup{color:var(--muted);font-size:.72em;line-height:0;margin-right:4px;font-weight:650}
+.reader .evidence{background:var(--highlight);border-radius:4px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+button.tapWord{display:inline;white-space:normal;border-radius:4px;line-height:inherit;text-align:inherit;font:inherit;letter-spacing:inherit;vertical-align:baseline;overflow-wrap:anywhere;hyphens:auto}
+.tapWord:hover,.tapWord:focus-visible{background:var(--highlight);text-decoration:underline;text-underline-offset:4px}
+.tapHelp{font-size:.87rem;color:var(--muted)}.reader~h2{font-size:1.28rem;line-height:1.5;margin:5px 0 15px}
+.choiceLink{font-size:.9rem;color:var(--success);text-decoration:underline;text-underline-offset:4px;margin:0 0 15px;padding:4px 0}
+#choiceTranslations{background:var(--soft);border-radius:12px;padding:14px;margin-bottom:12px}
+.lookupCard h2{margin-top:8px;overflow-wrap:anywhere}.lookupCard p{font-size:1.12rem;color:var(--success);margin:8px 0}
+.lookupCard .example{font-size:.96rem;line-height:1.65;overflow-wrap:anywhere}
+@media(max-width:600px){.reader{padding:13px;margin-inline:-7px}.reader p{font-size:1rem;line-height:1.9}.reader~h2{font-size:1.14rem}.lookupCard h2{font-size:1.4rem}}

@@ -70,7 +70,7 @@ function filtered(){
 }
 function results(){
  let ws=filtered()
- return '<div class="between"><p>Найдено — '+ws.length+'</p>'+(ws.length?btn('train',icon('cards',18)+'Карточки · '+Math.min(ws.length,20),'btn'):'')+'</div>'+ws.map(w=>'<article class="panel word"><div class="between"><h3 lang="de">'+esc(w.de)+'</h3>'+btn('fav:'+w.id,icon('star',21,state.favorites.includes(w.id)?'#ffda38':'none'),'ghost square','aria-label="Избранное" aria-pressed="'+state.favorites.includes(w.id)+'"')+'</div><div>'+esc(w.tr)+'</div><p>'+esc(w.forms)+'</p><div class="example">'+esc(w.ex)+'<small>'+esc(w.ru)+'</small></div>'+(state.srs[w.id]?'<small>Повторение · '+dateLabel(state.srs[w.id].due)+'</small>':'')+'</article>').join('')+(!ws.length?'<p>Слов по этим условиям пока нет.</p>':'')
+ return '<div class="between"><p>Найдено — '+ws.length+'</p>'+(ws.length?btn('train',icon('cards',18)+'Карточки · '+Math.min(ws.length,20),'btn'):'')+'</div>'+ws.map(w=>'<article class="panel word"><div class="between"><h3 lang="de">'+esc(w.de)+'</h3>'+btn('fav:'+w.id,icon('star',21,state.favorites.includes(w.id)?'#ffda38':'none'),'ghost square','aria-label="Избранное" aria-pressed="'+state.favorites.includes(w.id)+'"')+'</div><div>'+esc(w.tr)+'</div><p>'+esc(w.forms)+'</p><div class="example">'+esc(state.srs[w.id]?.example||w.ex)+'<small>'+esc(state.srs[w.id]?.example?'':w.ru)+'</small></div>'+(state.srs[w.id]?'<small>Повторение · '+dateLabel(state.srs[w.id].due)+'</small>':'')+'</article>').join('')+(!ws.length?'<p>Слов по этим условиям пока нет.</p>':'')
 }
 function dictionary(){return head('Словарь',wc(allWords().length)+' и выражений в базе',btn('newword',icon('plus',18)+'Добавить слово','btn primary'))+tabs([['all','Все'],['learn','Изучаю'],['star','Избранное'],['mine','Мои слова']],'filter',filter)+'<div class="row search"><input aria-label="Поиск" id="search" value="'+esc(query)+'" placeholder="Поиск по слову или переводу"><select aria-label="Неделя" id="weekselect"><option value="">Все недели</option>'+weeks.map((w,i)=>'<option value="'+i+'" '+(weekFilter===String(i)?'selected':'')+'>Неделя '+(i+1)+'</option>').join('')+'</select></div><div id="results">'+results()+'</div>'}
 function review(){
@@ -97,12 +97,13 @@ function practice(){
  let feedback=''
  if(q.type==='card'){
   let w=word(q.wid),front=active.startsWith('day')||!!lesson(active)
-  body='<p>Вспомни '+(front?'перевод':'немецкое слово')+' и переверни карточку.</p>'+btn('flip','<h2>'+esc(front?w.de:w.tr)+'</h2>'+(showCard||ans?'<h3>'+esc(front?w.tr:w.de)+'</h3><p>'+esc(w.forms)+'</p><div>'+esc(w.ex)+'</div><small>'+esc(w.ru)+'</small>':'<small>Показать ответ</small>'),'flash')
+  body='<p>Вспомни '+(front?'перевод':'немецкое слово')+' и переверни карточку.</p>'+btn('flip','<h2>'+esc(front?w.de:w.tr)+'</h2>'+(showCard||ans?'<h3>'+esc(front?w.tr:w.de)+'</h3><p>'+esc(w.forms)+'</p><div>'+esc(state.srs[w.id]?.example||w.ex)+'</div><small>'+esc(state.srs[w.id]?.example?'':w.ru)+'</small>':'<small>Показать ответ</small>'),'flash')
   footer=showCard?btn('card:0','Ещё раз')+btn('card:1','Помню','btn primary'):btn('flip','Перевернуть','btn primary')
  }else{
-  body=(q.repeat?'<b class="tag">Из прошлых ошибок</b>':'')+'<p>'+esc(q.prompt||'Письменное задание')+'</p>'+(q.passage?'<div class="passage" lang="de">'+esc(q.passage)+'</div>':'')+'<h2>'+esc(q.q||'')+'</h2>'+(q.hint?'<p>'+esc(q.hint)+'</p>':'')
+  body=(q.repeat?'<b class="tag">Из прошлых ошибок</b>':'')+'<p>'+esc(q.prompt||'Письменное задание')+'</p>'+(q.passage?'<div class="passage" lang="de">'+sentenceBlock(q.passage)+'</div>':'')+'<h2>'+esc(q.q||'')+'</h2>'+(q.hint?'<p>'+esc(q.hint)+'</p>':'')
   if(q.lines)body=readingView(q,ans)
   if(!ans&&q.ref&&q.type==='type'){const w=word(q.ref);body+='<details class="wordHint"><summary>Подсказка</summary><p>'+esc(w.de.slice(0,noun(w)?5:1))+'…</p></details>'}
+  if(q.advanced&&q.step===1)body+=btn('translateChoices','Перевести слова в вариантах','choiceLink','aria-expanded="false"')+'<div id="choiceTranslations" lang="de" hidden></div>'
   if(q.type==='choose'){body+='<div class="options">'+q.opts.map((s,k)=>btn('pick:'+k,'<kbd>'+(k+1)+'</kbd>'+esc(s),'option '+(ans&&s===q.a?'right':ans&&ans.raw===s?'wrong':''),lock)).join('')+'</div>'}
   if(q.type==='type'||q.type==='fix'){body+=field(draft??(q.type==='fix'?q.q:''));footer=(q.ref&&!ans?btn('forgot','Не знаю'):'')+submit}
   if(q.type==='order'){
@@ -217,6 +218,14 @@ document.addEventListener('click',e=>{
  lastActivity=Date.now()
  let el=e.target.closest('[data-a]');if(!el)return
  let [a,v]=el.dataset.a.split(':')
+ if(a==='lookup')return showTranslation(el)
+ if(a==='learnReading')return learnReading()
+ if(a==='manualReading'){$('#modal').close();newword();$('#actionform input[name=de]').value=selectedLexeme.entry.de;$('#actionform input[name=ex]').value=selectedLexeme.context;return}
+ if(a==='translateChoices'){
+  const r=state.runs[active],q=r.qs[r.at],area=$('#choiceTranslations')
+  area.hidden=!area.hidden;el.setAttribute('aria-expanded',String(!area.hidden))
+  area.innerHTML=area.hidden?'':q.opts.map((s,i)=>'<p>'+(i+1)+'. '+sentenceBlock(s)+'</p>').join('');return
+ }
  if(a.startsWith('ai'))return tutorAction(a,v)
  if(a==='menu'){menu=!menu;document.body.classList.toggle('menu',menu);return}
  if(a==='page'){if(v==='book')weekIndex=current().w;return go(v)}
@@ -327,4 +336,3 @@ if(['#sync','#ai'].includes(location.hash))page='settings'
 render()
 startCloud()
 startTutor().then(()=>{if(location.hash==='#ai')$('#ai')?.scrollIntoView({block:'center'})})
-
