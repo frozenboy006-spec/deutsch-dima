@@ -82,3 +82,49 @@ dialog{border:none;background:var(--card);color:var(--ink);width:min(528px,94%);
 .aiReview .btn,.aiSettings .btn{white-space:normal;max-width:100%;height:auto;min-height:44px}
 @media(max-width:600px){.readingText{padding:5px}.readingText>div{gap:7px}.aiReview .btn,.aiSettings .btn{width:100%}.readingText~.options{grid-template-columns:1fr}}
 
+
+/* Written feedback: a readable report with four distinct, responsive sections. */
+.aiReview{margin-top:24px;padding-top:24px}
+.aiReview>h3{margin-bottom:20px}
+.aiReview .aiResult{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;margin:0 0 12px}
+.aiReview .aiSection{min-width:0;padding:20px 24px;border:1px solid var(--border);border-radius:16px;background:var(--card)}
+.aiReview .aiSection h4{font-size:.92rem;font-weight:720;letter-spacing:0;margin:0 0 14px;color:var(--ink);line-height:1.35}
+.aiReview .aiSection p{margin:0;color:var(--ink);font-size:.96rem;line-height:1.65;max-width:85ch}
+.aiReview .aiSection p+p{margin-top:12px}
+.aiReview .aiSection-corrected{border-left:4px solid var(--success)}
+.aiReview .aiSection-corrected h4{color:var(--success)}
+.aiCorrectedText{font-size:1.08rem;line-height:1.85;max-width:80ch;white-space:pre-wrap;color:var(--ink);hyphens:auto}
+.aiCorrectedText mark{background:var(--good);color:var(--success);border-radius:3px;padding:1px 2px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.aiReview .aiLegend{display:flex;align-items:center;gap:8px;margin:16px 0 0;font-size:.81rem}
+.aiLegend span{background:var(--good);border:1px solid var(--success);width:12px;height:12px;border-radius:3px;flex-shrink:0}
+.aiReview .aiSection-errors{border:none;background:none;padding:0}
+.aiReview .aiSection-errors h4{margin:3px 4px 12px}
+.aiIssues{display:grid;gap:10px}
+.aiIssue{min-width:0;padding:16px 20px;border:1px solid var(--border);background:var(--card);border-radius:12px}
+.aiIssue p strong{color:var(--ink);font-weight:680}
+.aiIssue p em{font-style:normal;color:var(--ink);font-weight:600}
+.aiCompare{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:12px}
+.aiCompare:last-child{margin-bottom:0}
+.aiCompare>div{border-radius:9px;padding:10px 12px;line-height:1.45;min-width:0}
+.aiBefore{background:var(--bad);color:var(--danger)}.aiAfter{background:var(--good);color:var(--success)}
+.aiCompare small{font-size:.75rem;color:inherit;margin:0 0 4px;line-height:1.35}
+.aiCompare span{font-size:1.02rem;font-weight:650;word-break:normal;overflow-wrap:anywhere}
+.aiReview .aiSection-natural{background:var(--soft)}
+.aiReview .aiSection-natural p em{font-weight:600;font-style:normal}
+.aiReview .aiModelNote{font-size:.79rem;line-height:1.5;margin:12px 0 18px;overflow-wrap:anywhere}
+.aiReview .aiPrivacy{margin:14px 0;padding:0;color:var(--muted)}
+.aiReview .aiPrivacy summary{font-size:.81rem;font-weight:500;line-height:1.45;margin:4px 0;cursor:pointer}
+.aiReview .aiPrivacy p{margin:8px 0 12px}
+.aiReview .aiNoticeCompact{font-size:.81rem;line-height:1.5;color:var(--muted);margin:14px 0 4px}
+.aiReview .aiActions{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start}
+.aiReview .aiActions .copyAI{margin:0}
+@media(min-width:1050px){.aiReview .aiResult{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.aiReview .aiSection-corrected,.aiReview .aiSection-errors,.aiReview .aiSection-other{grid-column:1/-1}}
+@media(max-width:600px){
+ .aiReview{padding-top:20px}.aiReview>h3{margin-bottom:16px}.aiReview .aiResult{gap:14px}
+ .aiReview .aiSection{padding:16px}.aiReview .aiSection-errors{padding:0}
+ .aiCorrectedText{font-size:1rem;line-height:1.75}
+ .aiIssue{padding:14px}.aiReview .aiSection p{font-size:.94rem;line-height:1.6}
+ .aiCompare{grid-template-columns:1fr;gap:6px}.aiReview .aiActions{display:grid;grid-template-columns:1fr}.aiReview .aiActions .btn{width:100%}
+}
+
+.aiReview .aiConnect{flex-basis:100%}.aiReview .aiActions>p{flex-basis:100%;margin:0}
