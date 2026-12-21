@@ -1,5 +1,5 @@
 const prefix='deutsch-dima:'+self.registration.scope+':'
-const cacheName=prefix+'v3'
+const cacheName=prefix+'v4'
 const root=self.registration.scope
 const assets=['index.html','app.js','style.css','course.js','extra.js','reading.js','tutor.js','sync.js','logic.js','berlin.svg','manifest.webmanifest','icon192.png','icon512.png'].map(file=>new URL(file,root).href)
 self.addEventListener('install',event=>event.waitUntil(
