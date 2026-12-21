@@ -145,6 +145,9 @@ button.tapWord{display:inline;white-space:normal;border-radius:4px;line-height:i
 #translateBar .btn{min-height:38px;padding:7px 12px;font-size:14px}
 #translateBar small{margin:0 6px}
 #translateBar [aria-pressed=true]{background:var(--yellow);color:#191a1d}
+.aiIntent{display:block;margin:16px 0 8px;font-size:.94rem;font-weight:650}
+.aiIntent small{font-weight:400;color:var(--muted)}
+.aiIntent textarea{display:block;width:100%;margin-top:7px;min-height:4.7em;font-weight:400;resize:vertical;font-size:1rem}
 #translatePopup{width:min(360px,calc(100% - 32px));max-height:88dvh;overflow:auto;padding:20px;overflow-wrap:anywhere}
 #translatePopup .lexHead{display:flex;align-items:flex-start;gap:4px;justify-content:space-between}
 #translatePopup .lexTitle{display:flex;align-items:center;min-width:0;gap:8px;flex:1}
@@ -156,10 +159,11 @@ button.tapWord{display:inline;white-space:normal;border-radius:4px;line-height:i
 #translatePopup #lexStatus{font-size:.84rem;margin:0 0 10px}
 #translatePopup .lexRetry{text-decoration:underline;color:var(--ink);font:inherit;background:none;padding:0;border:0}
 #lexForms{flex:0 0 auto}
-.lexGrammar summary{cursor:pointer;list-style:none;background:var(--soft);border:1px solid var(--border);width:29px;height:29px;display:grid;place-items:center;border-radius:50%;font-size:.78rem;font-weight:700}
-.lexGrammar summary::-webkit-details-marker{display:none}
-.lexGrammar .lexTable{display:none;position:absolute;z-index:2;right:18px;left:18px;top:66px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:9px 12px;box-shadow:0 6px 24px #0002}
-.lexGrammar[open] .lexTable,.lexGrammar:hover .lexTable,.lexGrammar:focus-within .lexTable{display:block}
+.lexGrammar button{padding:0;color:var(--ink);cursor:pointer;list-style:none;background:var(--soft);border:1px solid var(--border);width:29px;height:29px;display:grid;place-items:center;border-radius:50%;font-size:.78rem;font-weight:700}
+#translatePopup:has(.lexGrammar){margin-block:clamp(12px,30dvh,calc(100dvh - 420px)) auto;max-height:min(88dvh,calc(100dvh - clamp(12px,30dvh,calc(100dvh - 420px)) - 12px))}
+#lexTable .lexTable{display:none;margin:8px 0;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:9px 12px;box-shadow:0 6px 24px #0002}
+#translatePopup:has(.lexGrammar [aria-expanded=true]) .lexTable,#translatePopup:has(.lexGrammar button:focus-visible) .lexTable{display:block}
+@media (hover:hover){#translatePopup:has(.lexGrammar:hover) .lexTable{display:block}}
 .lexTable table{border-collapse:collapse;width:100%;font-size:.9rem}
 .lexTable th,.lexTable td{padding:7px 4px;vertical-align:top;text-align:left}
 .lexTable th{font-weight:500;color:var(--muted)}

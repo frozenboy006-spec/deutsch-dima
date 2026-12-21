@@ -1,6 +1,29 @@
 // Local principal parts, plus public dictionary / translation fallback.
 // Three parts follow "er/sie/es — Präteritum — Perfekt".
 const verbData={
+ mitteilen:['сообщать, уведомлять','teilt mit · teilte mit · hat mitgeteilt'],
+ teilen:['делить, делиться','teilt · teilte · hat geteilt'],
+ leiten:['руководить, направлять','leitet · leitete · hat geleitet'],
+ mitnehmen:['брать с собой','nimmt mit · nahm mit · hat mitgenommen'],
+ abholen:['забирать','holt ab · holte ab · hat abgeholt'],
+ anrufen:['звонить по телефону','ruft an · rief an · hat angerufen'],
+ zurückschicken:['отправлять обратно','schickt zurück · schickte zurück · hat zurückgeschickt'],
+ aufstehen:['вставать','steht auf · stand auf · ist aufgestanden'],
+ anfangen:['начинать','fängt an · fing an · hat angefangen'],
+ aufhören:['прекращать','hört auf · hörte auf · hat aufgehört'],
+ aussehen:['выглядеть','sieht aus · sah aus · hat ausgesehen'],
+ eintragen:['вносить, записывать','trägt ein · trug ein · hat eingetragen'],
+ einhalten:['соблюдать, выдерживать (допуск)','hält ein · hielt ein · hat eingehalten'],
+ weitergeben:['передавать дальше','gibt weiter · gab weiter · hat weitergegeben'],
+ angeben:['указывать','gibt an · gab an · hat angegeben'],
+ anfertigen:['изготавливать','fertigt an · fertigte an · hat angefertigt'],
+ nachfragen:['уточнять, переспрашивать','fragt nach · fragte nach · hat nachgefragt'],
+ feststellen:['устанавливать, выявлять','stellt fest · stellte fest · hat festgestellt'],
+ durchführen:['проводить, выполнять','führt durch · führte durch · hat durchgeführt'],
+ überprüfen:['проверять','überprüft · überprüfte · hat überprüft'],
+ verstehen:['понимать','versteht · verstand · hat verstanden'],
+ schaffen:['справляться, успевать','schafft · schaffte · hat geschafft'],
+ überlegen:['обдумывать','überlegt · überlegte · hat überlegt'],
  zuschicken:['присылать, отправлять','schickt zu · schickte zu · hat zugeschickt','zuzuschicken'],
  schicken:['отправлять','schickt · schickte · hat geschickt'],
  überarbeiten:['перерабатывать, дорабатывать','überarbeitet · überarbeitete · hat überarbeitet'],
@@ -88,9 +111,61 @@ function indexVerb(de,tr,forms,aliases=''){
 }
 for(const w of words)indexVerb(w.de,w.tr,w.forms)
 for(const [de,[tr,forms,aliases]] of Object.entries(verbData))indexVerb(de,tr,forms,aliases)
+// An isolated finite form must never acquire a prefix from a previous lookup.
+const splitVerbs=new Map(),commands=new Map()
+const strongCommands={sein:'sei',haben:'hab',werden:'werde',geben:'gib',nehmen:'nimm',lesen:'lies',sehen:'sieh',sprechen:'sprich',treffen:'triff',messen:'miss',halten:'halt',lassen:'lass',fahren:'fahr',laden:'lade',tragen:'trag',schlagen:'schlag',fangen:'fang',wissen:'wisse',enthalten:'enthalte',entsprechen:'entsprich',vergleichen:'vergleich',wägen:'wäge',finden:'finde',stehen:'steh'}
+for(const entry of new Set(verbIndex.values())){
+ const {de,forms}=entry
+ if(!/^[a-zäöüß]+$/i.test(de)||/^(können|dürfen|sollen|müssen|wollen|mögen)$/.test(de))continue
+ const [present,past]=verbParts(forms)
+ const [third,prefix='']=present.split(' ')
+ if(!de.startsWith(prefix))continue
+ const inf=de.slice(prefix.length),stem=inf.replace(/en$|n$/,'')
+ const cmd=strongCommands[inf]||(/eln$/.test(inf)?inf.slice(0,-3)+'le':stem+(/(?:[td]|[bcdfghkpst]n)$/i.test(stem)?'e':''))
+ if(!/^(fehlschlagen|eintreffen|aufweisen|enthalten)$/.test(de))commands.set(de,cmd+(prefix?' '+prefix:''))
+ const preterite=past.split(' ')[0],weak=preterite.endsWith('te')
+ const du={ist:'bist',hat:'hast',wird:'wirst',weiß:'weißt',hält:'hältst',lädt:'lädst',tritt:'trittst'}[third]||
+  third.replace(/t$/,'')+(/[sßxz]t$/.test(third)?'t':'st')
+ const finite=new Set([third,inf,stem+'e',du,stem+(/[td]$/.test(stem)?'et':'t'),preterite,preterite+(weak?'n':'en'),preterite+'st',preterite+'t',cmd])
+ if(/ern$/.test(inf))finite.add(stem+'st')
+ if(inf==='nehmen')finite.add('niem')
+ if(prefix){
+  if(!splitVerbs.has(prefix))splitVerbs.set(prefix,new Map())
+  const map=splitVerbs.get(prefix)
+  for(const form of finite){
+   map.set(form,entry)
+   if(form!=='niem'&&!verbIndex.has(prefix+form))verbIndex.set(prefix+form,entry)
+  }
+  verbIndex.set(prefix+'zu'+inf,entry)
+ }else if(!/^(sein|haben|werden|wissen)$/.test(de)){
+  for(const form of finite)if(form!=='niem'&&!verbIndex.has(form))verbIndex.set(form,entry)
+ }
+}
+function splitEntry(surface,context){
+ const key=norm(surface)
+ if(!context||key.includes(' '))return
+ const words=/[a-zäöüß]+/gi
+ for(const clause of context.split(/[!?;:\n]|(?<!\d)[.,]|[.,](?!\d)|\b(?:und|oder|aber|denn|sondern)\b/i)){
+  const tokens=clause.match(words)||[],end=tokens.length-1
+  const prefix=tokens[end]?.toLowerCase(),map=splitVerbs.get(prefix)
+  if(!map)continue
+  for(let i=0;i<end;i++){
+   const form=tokens[i].toLowerCase()
+   if(!map.has(form)||(form!==key&&prefix!==key))continue
+   if(i&&/^[A-ZÄÖÜ]/.test(tokens[i])&&/^(der|die|das|ein|eine|dem|den|dieses|mein|sein)$/i.test(tokens[i-1]))continue
+   return map.get(form)
+  }
+ }
+}
 function compactLocal(surface,context){
+ if(/^Teil$/.test(surface)&&/\b(?:das|dem|ein|dieses|den|der) Teil\b/.test(context||''))return lookupEntry('Teil',context)
+ const joined=splitEntry(surface,context)
+ if(joined)return allWords().find(w=>norm(w.de)===norm(joined.de)&&verbParts(w.forms).length)||joined
+ if(/^Teile?$/.test(surface)&&/\b(?:das|die|dem|ein|dieses|den|der|zwei|alle) Teile?\b/i.test(context||''))return lookupEntry('Teil',context)
+ if(norm(surface)==='niem'&&context)return verbIndex.get('nehmen')
  const base=lookupEntry(surface,context)
- const v=verbIndex.get(norm(surface))||verbIndex.get(norm(base.de))
+ const nounReading=/^(der|die|das) /i.test(base.de)&&/^[A-ZÄÖÜ]/.test(surface)
+ const v=!nounReading&&(verbIndex.get(norm(surface))||verbIndex.get(norm(base.de)))
  const item=v||base
  const found=allWords().find(w=>norm(w.de)===norm(item.de))||
   allWords().find(w=>norm(w.de.replace(/^(der|die|das) /i,''))===norm(surface))
@@ -170,9 +245,17 @@ async function aiLexeme(term,key,signal){
  let mode=false,picked=null,current=null
  const token=/[\p{L}\p{M}]+(?:[-’'][\p{L}\p{M}]+)*/gu
  const editable=el=>el?.matches('textarea,input:not([type]),input[type=text],input[type=search]')
- const clip=(s,word)=>{
-  const at=Math.max(0,s.indexOf(word)-85)
-  return s.slice(at,at+250).trim()
+ const clip=(s,word,offset=s.indexOf(word))=>{
+  const before=s.slice(0,Math.max(0,offset)),after=s.slice(before.length+word.length)
+  const boundary=/[!?;\n]|[.,](?!\d)/
+  return (before.split(boundary).pop().slice(-125)+word+after.split(boundary)[0].slice(0,125)).trim()
+ }
+ function localText(root,node,start,word){
+  if(!root?.nodeType||!node||!document.createRange)return clip(root?.textContent||word,word)
+  const r=document.createRange()
+  r.selectNodeContents(root)
+  r.setEnd(node,start)
+  return clip(root.textContent,word,r.toString().length)
  }
  function redraw(){
   const target=$('#modal').open?$('#modal'):document.body
@@ -186,20 +269,26 @@ async function aiLexeme(term,key,signal){
  function selection(){
   const f=document.activeElement
   if(f?.matches('input[type=password],#cloudKey'))return null
-  let word='',context=''
+  let word='',context='',offset
   if(editable(f)&&f.selectionEnd>f.selectionStart){
-   word=f.value.slice(f.selectionStart,f.selectionEnd);context=f.value
+   word=f.value.slice(f.selectionStart,f.selectionEnd);context=f.value;offset=f.selectionStart
   }else{
    const s=window.getSelection()
    if(!s||s.isCollapsed||!s.rangeCount)return null
    const root=s.getRangeAt(0).commonAncestorContainer
    const el=root.nodeType===3?root.parentElement:root
    if(!el.closest||el.closest('#translateBar,#translatePopup,input[type=password]'))return null
-   word=s.toString();context=el.closest('.sourceSentence,p,h2,h3,li,button')?.textContent||el.textContent||word
+   const block=el.closest('.aiCorrectedText,.sourceSentence,p,h2,h3,li')||el
+   word=s.toString();context=block.textContent||word
+   if(block.nodeType&&document.createRange){
+    const range=s.getRangeAt(0),pre=document.createRange()
+    pre.selectNodeContents(block);pre.setEnd(range.startContainer,range.startOffset);offset=pre.toString().length
+   }
   }
+  if(offset!==undefined)offset+=Math.max(0,word.search(/[\p{L}\p{N}]/u))
   word=word.trim().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu,'')
   if(!word||word.length>200||!/\p{L}/u.test(word))return null
-  return {word,context:clip(context,word)}
+  return {word,context:clip(context,word,offset)}
  }
  function refresh(){
   if(popup.open||bar.matches(':active'))return
@@ -210,7 +299,7 @@ async function aiLexeme(term,key,signal){
   const el=e.target
   if(editable(el)){
    const at=el.selectionStart
-   for(const m of el.value.matchAll(token))if(m.index<=at&&at<=m.index+m[0].length)return {word:m[0],context:clip(el.value,m[0])}
+   for(const m of el.value.matchAll(token))if(m.index<=at&&at<=m.index+m[0].length)return {word:m[0],context:clip(el.value,m[0],m.index)}
    return
   }
   const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT)
@@ -223,8 +312,8 @@ async function aiLexeme(term,key,signal){
    for(const m of n.data.matchAll(token)){
     range.setStart(n,m.index);range.setEnd(n,m.index+m[0].length)
     if([...range.getClientRects()].some(hit)){
-     const context=n.parentElement.closest('.aiCorrectedText,.sourceSentence,p,button,h2,h3,li')?.textContent||n.data
-     return {word:m[0],context:clip(context,m[0])}
+     const root=n.parentElement.closest('.aiCorrectedText,.sourceSentence,p,button,h2,h3,li')||n.parentElement
+     return {word:m[0],context:localText(root,n,m.index,m[0])}
     }
    }
   }
@@ -244,7 +333,7 @@ async function aiLexeme(term,key,signal){
   const generation={word,context,entry:word?compactLocal(word,context):{de:'',tr:'',forms:''}}
   current=generation
   popup.innerHTML='<div class="lexHead"><div class="lexTitle"><textarea id="lexDe" rows="1" aria-label="Немецкое слово" lang="de" maxlength="220" placeholder="Немецкое слово" spellcheck="false"></textarea><span id="lexForms"></span></div>'+ib('closeTranslate','close','Закрыть')+'</div>'+
-   '<textarea id="lexRu" rows="1" aria-label="Перевод" lang="ru" maxlength="250" placeholder="Перевод" spellcheck="false"></textarea>'+
+   '<div id="lexTable"></div><textarea id="lexRu" rows="1" aria-label="Перевод" lang="ru" maxlength="250" placeholder="Перевод" spellcheck="false"></textarea>'+
    '<div id="lexStatus" role="status" hidden></div>'+
    btn('saveTranslate','＋ Добавить в словарь','btn primary','disabled')
   if(!popup.open)popup.showModal()
@@ -258,8 +347,10 @@ async function aiLexeme(term,key,signal){
   g.entry=e
   $('#lexDe').value=e.de||g.word
   $('#lexRu').value=e.tr||''
-  const parts=verbParts(e.forms)
-  $('#lexForms').innerHTML=parts.length?'<details class="lexGrammar"><summary aria-label="Формы глагола" title="Формы глагола">V</summary><div class="lexTable"><table><tbody>'+['Präsens','Präteritum','Perfekt'].map((label,i)=>'<tr><th scope="row">'+label+'</th><td lang="de">'+esc(parts[i])+'</td></tr>').join('')+'</tbody></table></div></details>':''
+  const parts=verbParts(e.forms),command=commands.get(e.de)
+  if(parts.length&&command)parts.push(command)
+  $('#lexForms').innerHTML=parts.length?'<span class="lexGrammar"><button type="button" aria-label="Формы глагола" aria-expanded="false" aria-controls="lexTable">V</button></span>':''
+  $('#lexTable').innerHTML=parts.length?'<div class="lexTable"><table><tbody>'+['Präsens','Präteritum','Perfekt','Imperativ (du)'].slice(0,parts.length).map((label,i)=>'<tr><th scope="row">'+label+'</th><td lang="de">'+esc(parts[i])+'</td></tr>').join('')+'</tbody></table></div>':''
   fitText($('#lexDe'));fitText($('#lexRu'))
   statusText('')
   saveButton()
@@ -277,7 +368,7 @@ async function aiLexeme(term,key,signal){
  }
  async function resolveWord(g,force=false){
   if(!g.word)return
-  const n=norm(g.word),cached=translationCache.get(n)
+  const n=norm(g.word)+'|'+norm(g.entry.de),cached=translationCache.get(n)
   if(cached&&!force){paint(g,cached);return}
   let local=g.entry,entry={...local}
   const controller=new AbortController()
@@ -331,7 +422,7 @@ async function aiLexeme(term,key,signal){
    clearTimeout(wordTimer)
    current.controller?.abort()
    const value=e.target.value.trim(),g={word:value,context:current.context,entry:value?compactLocal(value,current.context):{de:'',tr:'',forms:''}}
-   current=g;$('#lexRu').value='';$('#lexForms').innerHTML='';statusText('');saveButton()
+   current=g;$('#lexRu').value='';$('#lexForms').innerHTML='';$('#lexTable').innerHTML='';statusText('');saveButton()
    if(value)wordTimer=setTimeout(()=>{if(current===g){paint(g,g.entry);resolveWord(g)}},600)
   }else if(e.target.id==='lexRu'){
    current.edited=true;current.controller?.abort();statusText('');saveButton()
@@ -370,7 +461,12 @@ async function aiLexeme(term,key,signal){
  document.addEventListener('click',e=>{
   const el=e.target,a=el.closest('[data-a]')?.dataset.a
   const stop=()=>{e.preventDefault();e.stopImmediatePropagation()}
-  if(popup.contains(el)){e.stopImmediatePropagation();if(a)action(a);return}
+  if(popup.contains(el)){
+   e.stopImmediatePropagation()
+   if(el.closest('.lexGrammar'))el.setAttribute('aria-expanded',String(el.getAttribute('aria-expanded')!=='true'))
+   if(a)action(a)
+   return
+  }
   if(bar.contains(el)){
    stop()
    if(a==='selTranslate'&&picked)openWord(picked.word,picked.context)
@@ -387,7 +483,7 @@ async function aiLexeme(term,key,signal){
   const plain=!el.closest('button,a,input,textarea,select,summary,label,[contenteditable],svg')&&el.closest('#layout, #modal')&&el.childNodes.length<80
   if(el.closest('.reviewTools summary'))return
   if(tap||mode||plain){
-   const info=tap?{word:tap.textContent,context:clip(tap.dataset.example||(tap.closest('.aiCorrectedText,.aiCompare [lang=de]:not(.reviewTerm),.aiSection p,.sourceSentence')||tap).textContent,tap.textContent)}:point(e)
+   const info=tap?{word:tap.textContent,context:tap.dataset.example?clip(tap.dataset.example,tap.textContent):localText(tap.closest('.aiCorrectedText,.aiCompare [lang=de]:not(.reviewTerm),.aiSection p,.sourceSentence,p,li')||tap,tap,0,tap.textContent)}:point(e)
    if(info&&(tap||mode||/[a-zäöüß]/i.test(info.word))){stop();openWord(info.word,info.context);return}
    if(mode&&!editable(el)){stop();return}
   }

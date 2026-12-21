@@ -272,6 +272,11 @@ document.addEventListener('click',e=>{
 document.addEventListener('input',e=>{
  lastActivity=Date.now()
  let f=e.target
+ if(f.dataset?.intent!==undefined){
+  const t=state.texts[+f.dataset.intent]
+  if(t&&t!==tutor.pending){t.intent=f.value.slice(0,600);save()}
+  return
+ }
  if(f.id==='search'){query=f.value;$('#results').innerHTML=results()}
  if(f.id==='wordfind')document.querySelectorAll('.chooser label').forEach(l=>l.hidden=!l.textContent.toLowerCase().includes(f.value.toLowerCase()))
  if(f.id==='answer'){let r=state.runs[active];r.draft[r.at]=f.value;save();if($('#count'))$('#count').textContent=wc(writing(r.qs[r.at],f.value).count)}
@@ -306,7 +311,7 @@ document.addEventListener('change',async e=>{
 })
 document.addEventListener('keydown',e=>{
  lastActivity=Date.now()
- if($('#modal').open||e.isComposing||e.target.id==='cloudKey')return
+ if($('#modal').open||e.isComposing||e.target.dataset?.intent!==undefined||e.target.id==='cloudKey')return
  if(e.key==='Escape'&&menu)return $('.veil').click()
  if(page!=='practice')return
  let r=state.runs[active],q=r.qs[r.at],ans=r.answers[r.at]

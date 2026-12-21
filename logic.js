@@ -137,6 +137,10 @@ function makeRun(id,ms,title){
 }
 function grade(q,raw){
  let v=norm(raw),a=norm(q.a)
+ if(q.type==='type'&&a==='der messschieber'){
+  if(v==='der meßschieber')return {ok:true,msg:'Принято старое написание. Современная форма — der Messschieber.'}
+  if(v==='der messchieber')return {ok:false,msg:'В Messschieber три s подряд. Две в Mess- и одна в Schieber.'}
+ }
  if(v===a||q.alt?.map(norm).includes(v))return {ok:true}
  let msg=''
  if(v.replace(/ae/g,'ä').replace(/oe/g,'ö').replace(/ue/g,'ü').replace(/ss/g,'ß')===a)msg='Проверь написание умлаутов или ß.'
