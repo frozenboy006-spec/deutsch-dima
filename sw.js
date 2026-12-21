@@ -1,7 +1,7 @@
 const prefix='deutsch-dima:'+self.registration.scope+':'
-const cacheName=prefix+'v6'
+const cacheName=prefix+'v8'
 const root=self.registration.scope
-const assets=['index.html','app.js','style.css','course.js','extra.js','reading.js','tutor.js','sync.js','logic.js','berlin.svg','manifest.webmanifest','icon192.png','icon512.png'].map(file=>new URL(file,root).href)
+const assets=['index.html','app.js','lookup.js','style.css','course.js','extra.js','reading.js','tutor.js','sync.js','logic.js','berlin.svg','manifest.webmanifest','icon192.png','icon512.png'].map(file=>new URL(file,root).href)
 self.addEventListener('install',event=>event.waitUntil(
   caches.open(cacheName).then(cache=>cache.addAll(assets.map(url=>new Request(url,{cache:'reload'})))).then(()=>self.skipWaiting())
 ))

@@ -91,6 +91,16 @@ function stats(){
 function settings(){return head('Личный кабинет','Технический немецкий')+syncPanel()+tutorSettings()+'<section class="panel spacer"><h3>Индивидуальный план</h3><p>12 недель практики для работы и жизни в Германии. Уделяем внимание управлению, порядку слов, пассиву, прошедшему времени, окончаниям, орфографии и устойчивым сочетаниям.</p><label>Дневная цель в минутах<select id="goal">'+[30,35,40,45,50,55,60].map(g=>'<option '+(g===state.goal?'selected':'')+'>'+g+'</option>').join('')+'</select></label></section><section class="panel spacer"><h3>Прогресс и резервные копии</h3><p>Копия содержит ответы, словарь и тексты. Ключи доступа в неё не входят. Восстановление заменит текущие результаты, в том числе в подключённом облаке.</p><div class="row wrap">'+btn('export','Сохранить копию','btn primary')+btn('import','Восстановить из файла')+(canSend()?btn('sendcopy','Поделиться копией…'):'')+'</div></section><section class="panel spacer"><h3>Занятия без интернета</h3><p id="offline">'+offlineLabel+'</p><p>Чтобы открывать курс с главного экрана, добавь сайт на него через меню браузера. Первый раз запусти приложение с интернетом.</p></section><section class="panel spacer"><h3>Клавиатура</h3><p>Tab — переход по элементам, Enter — проверка и продолжение, цифры — выбор ответа, пробел — переворот карточки, Ctrl + Enter — сохранение текста. Для ввода ä, ö, ü, ß есть отдельные кнопки.</p></section>'}
 
 const chars=()=>'<div class="row wrap chars">'+[...'äöüßÄÖÜ'].map(c=>btn('char:'+c,c,'btn')).join('')+'</div>'
+function lookupText(value){
+ const line=String(value??'')
+ if(line.includes('<')||!/[a-zäöüß]/i.test(line))return esc(line)
+ let html='',pos=0
+ for(const m of line.matchAll(/[a-zäöüßẞ]+(?:[-’'][a-zäöüßẞ]+)*/gi)){
+  html+=esc(line.slice(pos,m.index))+tapWords(m[0])
+  pos=m.index+m[0].length
+ }
+ return '<span class="sourceSentence">'+html+esc(line.slice(pos))+'</span>'
+}
 function practice(){
  let r=state.runs[active],i=r.at,q=r.qs[i],ans=r.answers[i],draft=r.draft[i],body='',footer='',lock=ans?'disabled':''
  let submit=btn('submit','Проверить','btn primary'), field=(text='',rows=2)=>'<textarea rows="'+rows+'" id="answer" lang="de" spellcheck="false" aria-label="Твой ответ" placeholder="Напиши ответ…" '+lock+'>'+esc(text)+'</textarea>'+(!ans?chars():'')
@@ -100,10 +110,10 @@ function practice(){
   body='<p>Вспомни '+(front?'перевод':'немецкое слово')+' и переверни карточку.</p>'+btn('flip','<h2>'+esc(front?w.de:w.tr)+'</h2>'+(showCard||ans?'<h3>'+esc(front?w.tr:w.de)+'</h3><p>'+esc(w.forms)+'</p><div>'+esc(state.srs[w.id]?.example||w.ex)+'</div><small>'+esc(state.srs[w.id]?.example?'':w.ru)+'</small>':'<small>Показать ответ</small>'),'flash')
   footer=showCard?btn('card:0','Ещё раз')+btn('card:1','Помню','btn primary'):btn('flip','Перевернуть','btn primary')
  }else{
-  body=(q.repeat?'<b class="tag">Из прошлых ошибок</b>':'')+'<p>'+esc(q.prompt||'Письменное задание')+'</p>'+(q.passage?'<div class="passage" lang="de">'+sentenceBlock(q.passage)+'</div>':'')+'<h2>'+esc(q.q||'')+'</h2>'+(q.hint?'<p>'+esc(q.hint)+'</p>':'')
+  body=(q.repeat?'<b class="tag">Из прошлых ошибок</b>':'')+'<p>'+lookupText(q.prompt||'Письменное задание')+'</p>'+(q.passage?'<div class="passage" lang="de">'+sentenceBlock(q.passage)+'</div>':'')+'<h2>'+lookupText(q.q)+'</h2>'+(q.hint?'<p>'+lookupText(q.hint)+'</p>':'')
   if(q.lines)body=readingView(q,ans)
   if(!ans&&q.ref&&q.type==='type'){const w=word(q.ref);body+='<details class="wordHint"><summary>Подсказка</summary><p>'+esc(w.de.slice(0,noun(w)?5:1))+'…</p></details>'}
-  if(q.advanced&&q.step===1)body+=btn('translateChoices','Перевести слова в вариантах','choiceLink','aria-expanded="false"')+'<div id="choiceTranslations" lang="de" hidden></div>'
+  if(q.type==='choose'&&q.opts.some(s=>/[a-zäöüß]/i.test(s)))body+=btn('translateChoices','Перевести слова в вариантах','choiceLink','aria-expanded="false"')+'<div id="choiceTranslations" lang="de" hidden></div>'
   if(q.type==='choose'){body+='<div class="options">'+q.opts.map((s,k)=>btn('pick:'+k,'<kbd>'+(k+1)+'</kbd>'+esc(s),'option '+(ans&&s===q.a?'right':ans&&ans.raw===s?'wrong':''),lock)).join('')+'</div>'}
   if(q.type==='type'||q.type==='fix'){body+=field(draft??(q.type==='fix'?q.q:''));footer=(q.ref&&!ans?btn('forgot','Не знаю'):'')+submit}
   if(q.type==='order'){
@@ -117,7 +127,7 @@ function practice(){
    return btn((col?'right:':'left:')+id,(num>=0?'<kbd>'+(num+1)+'</kbd>':'')+esc(col?word(id).tr:word(id).de),'option '+status,lock)}).join('')+'</div>').join('')+'</div><small>Выбери слово слева, затем его перевод справа.</small>';footer=btn('clear','Сбросить')+submit
   }
   if(q.type==='write'){
-   body+='<p>Цель — от '+q.min+' слов. Используй лексику по теме.</p><div class="tiles">'+q.ids.map(id=>'<b class="tag">'+esc(word(id).de)+'</b>').join('')+'</div>'+field(draft||'',7)+'<small id="count">'+wc(writing(q,draft||'').count)+'</small><small>После сохранения можно запросить разбор с ИИ.</small>';footer=btn('submit','Сохранить текст','btn primary')
+   body+='<p>Цель — от '+q.min+' слов. Используй лексику по теме.</p><div class="tiles">'+q.ids.map(id=>'<b class="tag">'+lookupText(word(id).de)+'</b>').join('')+'</div>'+field(draft||'',7)+'<small id="count">'+wc(writing(q,draft||'').count)+'</small><small>После сохранения можно запросить разбор с ИИ.</small>';footer=btn('submit','Сохранить текст','btn primary')
   }
  }
  if(ans){
@@ -125,13 +135,13 @@ function practice(){
   footer=btn('next',final?'Завершить':'Дальше','btn primary')
   if(q.type==='write'){
    let res=writing(q,ans.raw)
-   feedback='<div class="feedback"><b>Текст сохранён · '+wc(res.count)+'</b><p>Проверены объём и отдельные грамматические формы. Для проверки смысла и связности запроси разбор ниже.</p>'+res.notes.map(n=>'<p>'+esc(n)+'</p>').join('')+'<p>Проверь, ответил ли ты на все вопросы и стоит ли глагол в конце после weil и dass.</p>'+(q.sample?'<details><summary>Фразы для сравнения</summary>'+esc(q.sample)+'</details>':'')+'</div>'
+   feedback='<div class="feedback"><b>Текст сохранён · '+wc(res.count)+'</b><p>Проверены объём и отдельные грамматические формы. Для проверки смысла и связности запроси разбор ниже.</p>'+res.notes.map(n=>'<p>'+esc(n)+'</p>').join('')+'<p>Проверь, ответил ли ты на все вопросы и стоит ли глагол в конце после weil и dass.</p>'+(q.sample?'<details><summary>Фразы для сравнения</summary>'+lookupText(q.sample)+'</details>':'')+'</div>'
    const idx=state.texts.findIndex(t=>t.q===q.q&&t.raw===ans.raw)
    feedback+=tutorBox(state.texts[idx],idx)
    footer=btn('revise','Доработать')+footer
   }else if(q.type!=='card'){
    let solution=q.type==='match'?q.ids.map(id=>word(id).de+' — '+word(id).tr).join('\n'):q.a
-   feedback='<div role="status" class="feedback '+(ans.ok?'right':'wrong')+'"><b>'+(ans.self?'Зачтено самостоятельно':ans.ok?'Верно!':q.translate?'Ответ отличается от образца':'Разберём ошибку')+'</b>'+(!ans.ok&&!q.ref?'<div class="pre">'+esc(solution)+'</div>':'')+'<div class="pre">'+esc([ans.msg,q.why].filter(Boolean).join('\n'))+'</div>'+(q.ref&&word(q.ref)?.ex?'<details><summary>Пример в контексте</summary>'+esc(word(q.ref).ex)+'<small>'+esc(word(q.ref).ru)+'</small></details>':'')+(!ans.ok&&q.translate?btn('accept','Мой вариант равнозначен','btn'):'')+'</div>'
+   feedback='<div role="status" class="feedback '+(ans.ok?'right':'wrong')+'"><b>'+(ans.self?'Зачтено самостоятельно':ans.ok?'Верно!':q.translate?'Ответ отличается от образца':'Разберём ошибку')+'</b>'+(!ans.ok&&!q.ref?'<div class="pre">'+lookupText(solution)+'</div>':'')+'<div class="pre">'+lookupText([ans.msg,q.why].filter(Boolean).join('\n'))+'</div>'+(q.ref&&word(q.ref)?.ex?'<details><summary>Пример в контексте</summary>'+lookupText(word(q.ref).ex)+'<small>'+esc(word(q.ref).ru)+'</small></details>':'')+(!ans.ok&&q.translate?btn('accept','Мой вариант равнозначен','btn'):'')+'</div>'
   }
  }
  return '<div class="lesson"><div class="between"><div><small>'+esc(r.title)+'</small><h3>'+esc(r.names[q.section])+'</h3></div>'+ib('leave','close','Выйти с сохранением')+'</div><div class="row progress">'+bar(pct(Object.keys(r.answers).length,r.qs.length))+'<span>'+(i+1)+' / '+r.qs.length+'</span></div><section class="panel exercise">'+body+feedback+'<div class="actions">'+footer+'</div></section><small class="center">Сохранено в браузере</small></div>'
@@ -218,13 +228,18 @@ document.addEventListener('click',e=>{
  lastActivity=Date.now()
  let el=e.target.closest('[data-a]');if(!el)return
  let [a,v]=el.dataset.a.split(':')
- if(a==='lookup')return showTranslation(el)
+ if(a==='lookup'){
+  e.preventDefault()
+  try { showTranslation(el) }
+  catch(err){console.error(err);toast('Не удалось открыть перевод. Обнови страницу и попробуй ещё раз.')}
+  return
+ }
  if(a==='learnReading')return learnReading()
- if(a==='manualReading'){$('#modal').close();newword();$('#actionform input[name=de]').value=selectedLexeme.entry.de;$('#actionform input[name=ex]').value=selectedLexeme.context;return}
+ if(a==='manualReading'){$('#modal').close();newword();$('#actionform').dataset.lookup='1';$('#actionform input[name=de]').value=selectedLexeme.entry.de;$('#actionform input[name=ex]').value=selectedLexeme.context;return}
  if(a==='translateChoices'){
   const r=state.runs[active],q=r.qs[r.at],area=$('#choiceTranslations')
   area.hidden=!area.hidden;el.setAttribute('aria-expanded',String(!area.hidden))
-  area.innerHTML=area.hidden?'':q.opts.map((s,i)=>'<p>'+(i+1)+'. '+sentenceBlock(s)+'</p>').join('');return
+  area.innerHTML=area.hidden?'':q.opts.map((s,i)=>'<p>'+(i+1)+'. '+lookupText(s)+'</p>').join('');return
  }
  if(a.startsWith('ai'))return tutorAction(a,v)
  if(a==='menu'){menu=!menu;document.body.classList.toggle('menu',menu);return}
@@ -266,7 +281,7 @@ document.addEventListener('submit',e=>{
  if(data.has('de')){
   if(!get('de')||!get('tr'))return toast('Заполни слово и перевод')
   if(allWords().some(w=>norm(w.de)===norm(get('de'))&&norm(w.tr)===norm(get('tr'))))return toast('Это слово уже есть в словаре')
-  state.added.unshift({id,de:get('de'),tr:get('tr'),forms:get('forms'),ex:get('ex'),ru:get('ru')});query='';filter='mine';weekFilter=''
+  state.added.unshift({id,de:get('de'),tr:get('tr'),forms:get('forms'),ex:get('ex'),ru:get('ru')});if(e.target.dataset.lookup){state.srs[id]={stage:0,due:day(),last:'',example:get('ex')};track().words++;selectedLexeme=null}query='';filter='mine';weekFilter=''
  }else if(data.has('title')){
   let ids=data.getAll('ids')
   if(!get('title')||!ids.length||ids.length>15)return toast('Укажи название и выбери от 1 до 15 слов')

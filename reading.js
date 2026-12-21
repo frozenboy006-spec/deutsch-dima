@@ -124,10 +124,10 @@ function sentenceBlock(line){return '<span class="sourceSentence">'+tapWords(lin
 function readingView(q,ans){
  const lines=q.lines.map((s,i)=>'<span class="'+(ans&&q.evidence===i+1?'evidence':'')+'"><sup>'+(i+1)+'</sup>'+sentenceBlock(s)+'</span>')
  const br=q.split||Math.ceil(lines.length/2)
- return '<div class="readHead"><b>Lesen</b><span>Вопрос '+esc(q.step)+' из 3</span></div><div class="tapHelp">Нажми на слово, чтобы узнать перевод и добавить его в словарь.</div><article class="reader" lang="de"><p>'+lines.slice(0,br).join(' ')+'</p><p>'+lines.slice(br).join(' ')+'</p></article><p>'+esc(q.prompt)+'</p><h2>'+(q.advanced&&q.step===2?sentenceBlock(q.q):esc(q.q))+'</h2>'
+ return '<div class="readHead"><b>Lesen</b><span>Вопрос '+esc(q.step)+' из 3</span></div><div class="tapHelp">Нажми на слово, чтобы узнать перевод и добавить его в словарь.</div><article class="reader" lang="de"><p>'+lines.slice(0,br).join(' ')+'</p><p>'+lines.slice(br).join(' ')+'</p></article><p>'+esc(q.prompt)+'</p><h2>'+(lookupText(q.q))+'</h2>'
 }
 const courseLookup=new Map()
-const readingForms={"gegenplatten":["die Gegenplatte","ответная пластина"],"unterschrieben":["unterschreiben","подписать"],"berücksichtigt":["berücksichtigen","учитывать"],"ausgeschlossen":["ausschließen","исключать"],"gefertigt":["fertigen","изготавливать"],"erhöht":["erhöhen","увеличивать"],"unterdrückt":["unterdrücken","подавлять (операцию в CAD)"],"ausgerechnet":["ausgerechnet","как раз, по иронии судьбы"],"überholten":["überholt","устаревший"],"voraus":["voraus","заранее (voraussetzen — предполагать)"],"erwirkt":["erwirken","добиться"],"freigeben":["freigeben","утвердить, разрешить"],"zuständig":["zuständig","ответственный за что-либо"],"anschließend":["anschließend","затем, впоследствии"],"nachfrage":["die Nachfrage","уточняющий вопрос, спрос"],"sollte":["sollen","следовало бы, если вдруг"],"eingepflegt":["einpflegen","внести данные"],"beruft":["sich berufen auf","ссылаться на"],"nachvollziehen":["nachvollziehen","понять ход рассуждений, проследить"],"schichtwechsel":["der Schichtwechsel","пересменка"],"überein":["übereinstimmen","совпадать"],"aufwand":["der Aufwand","затраты, трудоёмкость"]}
+const readingForms={unterschreibt:['unterschreiben','подписывать, подписать'],unterschrieb:['unterschreiben','подписывать, подписать'],zeichnungsversion:['die Zeichnungsversion','версия чертежа'],zeichnungsversionen:['die Zeichnungsversion','версия чертежа'],marta:['Marta','Марта (имя)'],"gegenplatten":["die Gegenplatte","ответная пластина"],"unterschrieben":["unterschreiben","подписать"],"berücksichtigt":["berücksichtigen","учитывать"],"ausgeschlossen":["ausschließen","исключать"],"gefertigt":["fertigen","изготавливать"],"erhöht":["erhöhen","увеличивать"],"unterdrückt":["unterdrücken","подавлять (операцию в CAD)"],"ausgerechnet":["ausgerechnet","как раз, по иронии судьбы"],"überholten":["überholt","устаревший"],"voraus":["voraus","заранее (voraussetzen — предполагать)"],"erwirkt":["erwirken","добиться"],"freigeben":["freigeben","утвердить, разрешить"],"zuständig":["zuständig","ответственный за что-либо"],"anschließend":["anschließend","затем, впоследствии"],"nachfrage":["die Nachfrage","уточняющий вопрос, спрос"],"sollte":["sollen","следовало бы, если вдруг"],"eingepflegt":["einpflegen","внести данные"],"beruft":["sich berufen auf","ссылаться на"],"nachvollziehen":["nachvollziehen","понять ход рассуждений, проследить"],"schichtwechsel":["der Schichtwechsel","пересменка"],"überein":["übereinstimmen","совпадать"],"aufwand":["der Aufwand","затраты, трудоёмкость"]}
 for(const w of words){
  const key=w.de.replace(/^(der|die|das) /,'').toLowerCase()
  courseLookup.set(key,w)
@@ -146,7 +146,7 @@ function lookupEntry(surface,context){
 }
 let selectedLexeme
 function showTranslation(el){
- const surface=el.textContent,context=el.closest('.sourceSentence').textContent
+ const surface=el.textContent,context=(el.closest('.aiCorrectedText')||el.closest('.sourceSentence')||el).textContent.trim()
  const item=lookupEntry(surface,context)
  const known=allWords().find(w=>norm(w.de)===norm(item.de))
  const entry=known||item,studying=!!(known&&state.srs[known.id])
@@ -154,8 +154,9 @@ function showTranslation(el){
  const dialog=$('#modal')
  dialog.innerHTML='<div class="between"><small>Немецкий → русский</small>'+ib('dismiss','close','Закрыть')+'</div><div class="lookupCard"><h2 lang="de">'+esc(entry.de)+'</h2><p>'+esc(entry.tr||'Нет перевода в локальном словаре')+'</p>'+
  (surface!==entry.de?'<small>В тексте — '+esc(surface)+'</small>':'')+'<div class="example" lang="de">'+esc(context)+'</div></div><div class="actions">'+
- (studying?btn('dismiss','Уже в «Изучаю»'):entry.tr?btn('learnReading','Добавить в «Изучаю»','btn primary'):btn('manualReading','Ввести перевод'))+'</div>'
- dialog.showModal()
+ (studying?btn('dismiss','Уже в «Изучаю»'):entry.tr?btn('learnReading','Добавить в словарь · Изучаю','btn primary'):btn('manualReading','Ввести перевод'))+'</div>'
+ if(!dialog.open)dialog.showModal()
+ dialog.scrollTop=0
 }
 function learnReading(){
  if(!selectedLexeme)return

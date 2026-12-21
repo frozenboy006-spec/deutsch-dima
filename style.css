@@ -140,3 +140,21 @@ button.tapWord{display:inline;white-space:normal;border-radius:4px;line-height:i
 .lookupCard h2{margin-top:8px;overflow-wrap:anywhere}.lookupCard p{font-size:1.12rem;color:var(--success);margin:8px 0}
 .lookupCard .example{font-size:.96rem;line-height:1.65;overflow-wrap:anywhere}
 @media(max-width:600px){.reader{padding:13px;margin-inline:-7px}.reader p{font-size:1rem;line-height:1.9}.reader~h2{font-size:1.14rem}.lookupCard h2{font-size:1.4rem}}
+
+#translateBar{position:fixed;right:14px;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:5px;padding:5px;border:1px solid var(--border);border-radius:16px;background:var(--card);box-shadow:0 4px 20px #0002;z-index:18;max-width:calc(100vw - 28px);flex-wrap:wrap;justify-content:flex-end}
+#translateBar .btn{min-height:38px;padding:7px 12px;font-size:14px}
+#translateBar small{margin:0 6px}
+#translateBar [aria-pressed=true]{background:var(--yellow);color:#191a1d}
+#translatePopup{max-height:88dvh;overflow:auto;overflow-wrap:anywhere}
+#translatePopup .actions>*{flex:1 1 175px;text-align:center;text-decoration:none}
+#translatePopup label{display:block;margin:14px 0}
+#translatePopup .example{font-size:.94rem;margin:10px 0}
+#translatePopup input{font-size:16px}
+#lexStatus{color:var(--muted)}
+#layout main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+#layout button,.translateMode #layout *{-webkit-user-select:text;user-select:text}
+.translateMode #layout button:disabled{pointer-events:none}
+.translateMode #layout *{cursor:help}
+#modal[open]{padding-bottom:84px}
+#modal #translateBar{position:sticky;bottom:0;margin-top:12px}
+#toast.on{bottom:88px}

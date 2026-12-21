@@ -83,19 +83,19 @@ const reviewInlinePattern=/(\*\*([^*\n]+)\*\*|__([^_\n]+)__|\*([^*\n]+)\*|_([^_\
 function reviewInline(source){
  let result='',at=0
  for(const m of String(source).matchAll(reviewInlinePattern)){
-  result+=esc(source.slice(at,m.index))
+  result+=lookupText(source.slice(at,m.index))
   const value=m[2]??m[3]??m[4]??m[5]??m[6],tag=m[2]!==undefined||m[3]!==undefined?'strong':m[6]!==undefined?'span':'em'
-  result+='<'+tag+'>'+esc(value)+'</'+tag+'>'
+  result+='<'+tag+'>'+lookupText(value)+'</'+tag+'>'
   at=m.index+m[0].length
  }
- return result+esc(source.slice(at))
+ return result+lookupText(source.slice(at))
 }
 const reviewPlain=s=>String(s).replace(reviewInlinePattern,(m,_,b,u,i,j,c)=>b??u??i??j??c)
 // LCS of words ignores letter case and punctuation. Only changed/inserted words in the corrected text are highlighted.
 function reviewedWords(original,corrected){
  const tokens=s=>[...String(s).matchAll(/[\p{L}\p{M}\p{N}]+/gu)]
  const a=tokens(original),b=tokens(corrected)
- if(!a.length||!b.length||a.length*b.length>1000000)return {html:esc(corrected),changed:false}
+ if(!a.length||!b.length||a.length*b.length>1000000)return {html:lookupText(corrected),changed:false}
  const n=a.length,m=b.length,width=m+1,dp=new Uint16Array((n+1)*width)
  const norm=s=>s.normalize('NFC').toLocaleLowerCase('de')
  const left=a.map(x=>norm(x[0])),right=b.map(x=>norm(x[0]))
@@ -109,7 +109,7 @@ function reviewedWords(original,corrected){
  let html='',at=0
  b.forEach((token,k)=>{
   html+=esc(corrected.slice(at,token.index))
-  html+=matched.has(k)?esc(token[0]):'<mark>'+esc(token[0])+'</mark>'
+  html+=matched.has(k)?lookupText(token[0]):'<mark>'+lookupText(token[0])+'</mark>'
   at=token.index+token[0].length
  })
  return {html:html+esc(corrected.slice(at)),changed:matched.size<b.length}
@@ -143,7 +143,7 @@ function reviewMarkup(text,original=''){
   if(s.kind==='corrected'){
    const content=reviewPlain(s.lines.join('\n').trim().replace(/^>\s?/gm,''))
    const rendered=reviewedWords(original,content)
-   body='<div class="aiCorrectedText" lang="de">'+rendered.html+'</div>'
+   body='<div class="aiCorrectedText sourceSentence" lang="de">'+rendered.html+'</div>'
    if(rendered.changed)legend='<small class="aiLegend"><span></span> Выделены добавленные и заменённые слова</small>'
   }else if(s.kind==='errors'){
    body='<div class="aiIssues">'+reviewItems(s.lines)+'</div>'
