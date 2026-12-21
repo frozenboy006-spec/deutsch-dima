@@ -145,7 +145,25 @@ button.tapWord{display:inline;white-space:normal;border-radius:4px;line-height:i
 #translateBar .btn{min-height:38px;padding:7px 12px;font-size:14px}
 #translateBar small{margin:0 6px}
 #translateBar [aria-pressed=true]{background:var(--yellow);color:#191a1d}
-#translatePopup{max-height:88dvh;overflow:auto;overflow-wrap:anywhere}
+#translatePopup{width:min(360px,calc(100% - 32px));max-height:88dvh;overflow:auto;padding:20px;overflow-wrap:anywhere}
+#translatePopup .lexHead{display:flex;align-items:flex-start;gap:4px;justify-content:space-between}
+#translatePopup .lexTitle{display:flex;align-items:center;min-width:0;gap:8px;flex:1}
+#translatePopup #lexDe,#translatePopup #lexRu{border:0;background:transparent;padding:5px 0;min-width:0;width:100%;margin:0;color:var(--ink);box-shadow:none}
+#translatePopup #lexDe{font-size:1.28rem;font-weight:720}
+#translatePopup #lexRu{font-size:1.12rem;color:var(--success);margin:7px 0 16px}
+#translatePopup #lexDe:focus,#translatePopup #lexRu:focus{outline:2px solid var(--border);outline-offset:3px;border-radius:4px}
+#translatePopup [data-a=saveTranslate]{width:100%;margin-top:5px}
+#translatePopup #lexStatus{font-size:.84rem;margin:0 0 10px}
+#translatePopup .lexRetry{text-decoration:underline;color:var(--ink);font:inherit;background:none;padding:0;border:0}
+#lexForms{flex:0 0 auto}
+.lexGrammar summary{cursor:pointer;list-style:none;background:var(--soft);border:1px solid var(--border);width:29px;height:29px;display:grid;place-items:center;border-radius:50%;font-size:.78rem;font-weight:700}
+.lexGrammar summary::-webkit-details-marker{display:none}
+.lexGrammar .lexTable{display:none;position:absolute;z-index:2;right:18px;left:18px;top:66px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:9px 12px;box-shadow:0 6px 24px #0002}
+.lexGrammar[open] .lexTable,.lexGrammar:hover .lexTable,.lexGrammar:focus-within .lexTable{display:block}
+.lexTable table{border-collapse:collapse;width:100%;font-size:.9rem}
+.lexTable th,.lexTable td{padding:7px 4px;vertical-align:top;text-align:left}
+.lexTable th{font-weight:500;color:var(--muted)}
+.lexTable tr+tr{border-top:1px solid var(--border)}
 #translatePopup .actions>*{flex:1 1 175px;text-align:center;text-decoration:none}
 #translatePopup label{display:block;margin:14px 0}
 #translatePopup .example{font-size:.94rem;margin:10px 0}
@@ -167,3 +185,5 @@ button.tapWord{display:inline;white-space:normal;border-radius:4px;line-height:i
 .aiReview button.reviewChip{background:var(--soft);border:1px solid var(--border);padding:6px 10px;border-radius:10px;color:var(--ink);max-width:100%;overflow-wrap:anywhere}
 .aiReview button.reviewChip:hover{background:var(--highlight)}
 
+
+#translatePopup textarea{resize:none;overflow:hidden;line-height:1.4;min-height:34px;display:block}
