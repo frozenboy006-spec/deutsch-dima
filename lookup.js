@@ -159,10 +159,11 @@
   if(selected&&(!editable(el)||mode)){
    if(window.getSelection()?.containsNode(el,true)||editable(el)){stop();picked=selected;redraw();return}
   }
-  const tap=el.closest('.tapWord')
+  const tap=el.closest('.tapWord,.reviewTerm')
   const plain=!el.closest('button,a,input,textarea,select,summary,label,[contenteditable],svg')&&el.closest('#layout, #modal')&&el.childNodes.length<80
+  if(el.closest('.reviewTools summary'))return
   if(tap||mode||plain){
-   const info=tap?{word:tap.textContent,context:clip((tap.closest('.aiCorrectedText,.sourceSentence')||tap).textContent,tap.textContent)}:point(e)
+   const info=tap?{word:tap.textContent,context:clip(tap.dataset.example||(tap.closest('.aiCorrectedText,.aiCompare [lang=de]:not(.reviewTerm),.aiSection p,.sourceSentence')||tap).textContent,tap.textContent)}:point(e)
    if(info&&(tap||mode||/[a-zäöüß]/i.test(info.word))){stop();openWord(info.word,info.context);return}
    if(mode&&!editable(el)){stop();return}
   }
